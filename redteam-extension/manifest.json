@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "TestLock Red-Team Harness",
+  "version": "0.1",
+  "description": "For testing YOUR OWN TestLock deployment's anti-cheat. Only runs on the TestLock student page.",
+  "content_scripts": [{
+    "matches": ["https://testlock.marksmurfik-d59.workers.dev/s/*"],
+    "js": ["bypass.js"],
+    "run_at": "document_start",
+    "world": "MAIN",
+    "all_frames": true
+  }]
+}

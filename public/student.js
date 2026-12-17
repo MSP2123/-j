@@ -5,9 +5,39 @@
   const KEY = 'testlock:' + CODE;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const canFullscreen = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
-  const claimsFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-  // Extensions can swallow fullscreenchange events or fake fullscreenElement, so also verify the window really fills the screen.
-  const sizeOk = () => Math.abs(innerWidth - screen.width) <= screen.width * 0.05 && Math.abs(innerHeight - screen.height) <= screen.height * 0.05;
+  /* Anti-tamper: an extension can overwrite document.hidden, hasFocus(), fullscreenElement, screen.width and
+     addEventListener in the page. A hidden same-origin iframe gets its own untouched copies of those APIs, so we
+     read the real state through those pristine getters instead of trusting the (possibly patched) page objects. */
+  let P = null;
+  function pristine() {
+    if (P) return P;
+    try {
+      const f = document.createElement('iframe');
+      f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+      f.style.cssText = 'position:absolute;left:-9999px;width:1px;height:1px;border:0;visibility:hidden';
+      document.body.appendChild(f);
+      const w = f.contentWindow;
+      const get = (C, k) => Object.getOwnPropertyDescriptor(w[C].prototype, k)?.get;
+      P = { w, fsEl: get('Document', 'fullscreenElement'), wkFsEl: get('Document', 'webkitFullscreenElement'), hidden: get('Document', 'hidden'),
+        vis: get('Document', 'visibilityState'), hasFocus: w.Document.prototype.hasFocus, sw: get('Screen', 'width'), sh: get('Screen', 'height'), ts: w.Function.prototype.toString };
+    } catch { P = {}; }
+    return P;
+  }
+  const safe = (fn, thisArg, dflt) => { try { return fn ? fn.call(thisArg) : dflt; } catch { return dflt; } };
+  const claimsFs = () => { const p = pristine(); return !!(safe(p.fsEl, document, document.fullscreenElement) || safe(p.wkFsEl, document, document.webkitFullscreenElement)); };
+  const realHidden = () => { const p = pristine(); return !!safe(p.hidden, document, document.hidden) || safe(p.vis, document, 'visible') === 'hidden'; };
+  const realFocused = () => { const p = pristine(); return p.hasFocus ? !!p.hasFocus.call(document) : document.hasFocus(); };
+  const scr = () => { const p = pristine(); return [safe(p.sw, screen, screen.width), safe(p.sh, screen, screen.height)]; };
+  // Does the window really fill the screen?
+  const sizeOk = () => { const [sw, sh] = scr(); return Math.abs(innerWidth - sw) <= sw * 0.05 && Math.abs(innerHeight - sh) <= sh * 0.05; };
+  // Detect patched detection-critical APIs: a native function stringifies as "[native code]" when asked by a pristine toString.
+  const tampered = () => {
+    const p = pristine(); if (!p.ts) return false;
+    const g = (o, k) => Object.getOwnPropertyDescriptor(o, k)?.get;
+    const fns = [EventTarget.prototype.addEventListener, Document.prototype.hasFocus, Element.prototype.requestFullscreen, Document.prototype.exitFullscreen,
+      g(Document.prototype, 'hidden'), g(Document.prototype, 'visibilityState'), g(Document.prototype, 'fullscreenElement'), g(Screen.prototype, 'width'), g(Screen.prototype, 'height')];
+    return fns.some((fn) => { try { return typeof fn === 'function' && !/\[native code\]/.test(p.ts.call(fn)); } catch { return true; } });
+  };
   const isFs = () => claimsFs() && sizeOk();
   const enterFs = () => {
     const el = document.documentElement;
@@ -257,8 +287,8 @@
     resize: () => { if (canFullscreen && examActive && !locked && claimsFs() && !sizeOk()) leave('fullscreen_blocked', 'Window shrank (fake full screen?)'); },
     fullscreenchange: () => { if (canFullscreen && examActive && !isFs()) leave('fullscreen_exit', 'You exited full screen'); },
     webkitfullscreenchange: () => { if (canFullscreen && examActive && !isFs()) leave('fullscreen_exit', 'You exited full screen'); },
-    visibilitychange: () => { if (document.hidden) leave('tab_hidden', 'You switched tab or minimised the window'); },
-    blur: (e) => { if (e.target === window && !document.hidden && !document.hasFocus()) leave('window_blur', 'You left the test window'); },
+    visibilitychange: () => { if (realHidden()) leave('tab_hidden', 'You switched tab or minimised the window'); },
+    blur: (e) => { if (e.target === window && !realHidden() && !realFocused()) leave('window_blur', 'You left the test window'); },
     copy: block('copy', 'Copying'), cut: block('cut', 'Cutting'), paste: block('paste', 'Pasting'),
     contextmenu: (e) => { if (examActive) { e.preventDefault(); sendViolation('contextmenu', 'Right-click'); } },
     dragstart: (e) => e.preventDefault(), selectstart: (e) => { if (!e.target.closest?.('input,textarea') && e.target.nodeType !== 3) e.preventDefault(); },
@@ -294,16 +324,29 @@
   const root_el = document.documentElement;
   // Watchdog: don't rely on events alone (extensions can suppress them).
   let fsWatch = null;
+  let frames = 0, lastFrames = 0, lastCheck = Date.now(), slow = 0, tamperReported = false;
+  const raf = () => { frames++; requestAnimationFrame(raf); };
   const watchFs = () => {
-    if (!examActive || !canFullscreen || locked) return;
+    if (!examActive || locked) return;
+    // Rendering heartbeat: a backgrounded tab stops painting, whatever document.hidden claims.
+    const t = Date.now(), fps = (frames - lastFrames) / ((t - lastCheck) / 1000);
+    lastFrames = frames; lastCheck = t;
+    slow = fps < 4 ? slow + 1 : 0;
+    if (!tamperReported && tampered()) { tamperReported = true; sendViolation('tampering', 'Browser APIs were modified (extension/script)'); }
+    if (realHidden()) return leave('tab_hidden', 'You switched tab or minimised the window');
+    if (slow >= 2) { slow = 0; return leave('tab_hidden', 'Page stopped rendering (tab hidden?)'); }
+    if (!realFocused()) return leave('window_blur', 'You left the test window');
+    if (!canFullscreen) return;
     if (!claimsFs()) leave('fullscreen_exit', 'Full screen is off');
     else if (!sizeOk()) leave('fullscreen_blocked', 'Full screen is faked or blocked (extension?)');
   };
   function arm() {
-    clearInterval(fsWatch); fsWatch = setInterval(watchFs, 700);
+    clearInterval(fsWatch); fsWatch = setInterval(watchFs, 700); frames = lastFrames = 0; lastCheck = Date.now(); slow = 0; raf();
+    // property handlers: extensions that drop addEventListener registrations don't catch these
+    document.documentElement.onmouseleave = cursorOut; document.documentElement.onmouseenter = cursorIn;
     root_el.addEventListener('mouseleave', cursorOut); root_el.addEventListener('mouseenter', cursorIn); for (const [ev, fn] of Object.entries(handlers)) (targets[ev] || document).addEventListener(ev, fn, true); }
   function disarm() {
-    clearInterval(fsWatch);
+    clearInterval(fsWatch); document.documentElement.onmouseleave = null; document.documentElement.onmouseenter = null;
     root_el.removeEventListener('mouseleave', cursorOut); root_el.removeEventListener('mouseenter', cursorIn); cursorIn(); for (const [ev, fn] of Object.entries(handlers)) (targets[ev] || document).removeEventListener(ev, fn, true); }
 
   // Best-effort: stop back-navigation closing the exam
