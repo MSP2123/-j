@@ -248,7 +248,7 @@
     fullscreenchange: () => { if (canFullscreen && examActive && !isFs()) leave('fullscreen_exit', 'You exited full screen'); },
     webkitfullscreenchange: () => { if (canFullscreen && examActive && !isFs()) leave('fullscreen_exit', 'You exited full screen'); },
     visibilitychange: () => { if (document.hidden) leave('tab_hidden', 'You switched tab or minimised the window'); },
-    blur: () => { if (!document.hidden) leave('window_blur', 'You left the test window'); },
+    blur: (e) => { if (e.target === window && !document.hidden && !document.hasFocus()) leave('window_blur', 'You left the test window'); },
     copy: block('copy', 'Copying'), cut: block('cut', 'Cutting'), paste: block('paste', 'Pasting'),
     contextmenu: (e) => { if (examActive) { e.preventDefault(); sendViolation('contextmenu', 'Right-click'); } },
     dragstart: (e) => e.preventDefault(), selectstart: (e) => { if (!e.target.closest?.('input,textarea') && e.target.nodeType !== 3) e.preventDefault(); },
