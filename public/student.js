@@ -1,0 +1,259 @@
+/* TestLock — student exam page with anti-cheat */
+(() => {
+  const root = document.getElementById('root');
+  const CODE = location.pathname.split('/').filter(Boolean)[1]?.toUpperCase() || '';
+  const KEY = 'testlock:' + CODE;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const canFullscreen = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const enterFs = () => {
+    const el = document.documentElement;
+    const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen?.();
+    return Promise.resolve(p).catch(() => {});
+  };
+
+  let st = null;           // {attemptId, token}
+  let info = null;         // attempt view from server
+  let questions = [], answers = {};
+  let examActive = false, locked = false, ws = null, wsTimer = null, timerInt = null, saveTimer = null, lastLeave = 0;
+
+  async function api(path, method = 'GET', data) {
+    const res = await fetch(path, { method, headers: data ? { 'content-type': 'application/json' } : {}, body: data ? JSON.stringify(data) : undefined });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error(j.error || 'Request failed'); e.status = res.status; throw e; }
+    return j;
+  }
+  const A = (p) => `/api/attempts/${st.attemptId}${p}?t=${encodeURIComponent(st.token)}`;
+
+  /* ---------- screens ---------- */
+  function msg(title, body) {
+    root.innerHTML = `<div class="wrap"><div class="card" style="margin-top:40px;text-align:center"><h2>${title}</h2><p class="mute">${body}</p></div></div>`;
+  }
+
+  async function landing() {
+    let meta;
+    try { meta = await api('/api/join/' + CODE); } catch (e) { return msg('Test not found', esc(e.message)); }
+    if (meta.status !== 'live') return msg(esc(meta.title), 'This test has ended.');
+    const rules = [
+      'The test opens in <b>full screen</b>. Do not exit it.',
+      'Do not switch tabs or apps, or minimise the window.',
+      'Copy, paste, right-click and printing are <b>blocked</b>.',
+      'Closing or reloading the page is recorded.',
+      meta.maxStrikes ? `After <b>${meta.maxStrikes} violations</b> your test is <b>submitted automatically</b>.` : 'Your teacher is notified instantly of every violation.',
+    ];
+    root.innerHTML = `<div class="wrap"><div class="card" style="margin-top:30px">
+      <h2>${esc(meta.title)}</h2>
+      <p class="mute">${meta.questionCount} questions${meta.timeLimitMin ? ' · ' + meta.timeLimitMin + ' minutes' : ''}</p>
+      <ul style="line-height:1.8">${rules.map((r) => `<li>${r}</li>`).join('')}</ul>
+      ${canFullscreen ? '' : '<p class="small" style="color:var(--warn)">⚠ Your device can\'t force full screen. Tab switching is still tracked and reported.</p>'}
+      <label class="f">Your full name</label><input id="name" maxlength="60" autocomplete="off" placeholder="First and last name">
+      <div class="err" id="err"></div>
+      <button class="primary" id="go" style="width:100%;margin-top:8px;padding:12px">I understand — Start test</button></div></div>`;
+    document.getElementById('go').onclick = async () => {
+      const name = document.getElementById('name').value.trim();
+      if (name.length < 2) { document.getElementById('err').textContent = 'Enter your name'; return; }
+      document.getElementById('go').disabled = true;
+      await enterFs(); // must happen inside the click handler
+      try {
+        st = await api(`/api/join/${CODE}/start`, 'POST', { name });
+        localStorage.setItem(KEY, JSON.stringify(st));
+        await begin();
+      } catch (e) { document.getElementById('err').textContent = e.message; document.getElementById('go').disabled = false; if (isFs()) document.exitFullscreen?.(); }
+    };
+  }
+
+  async function resume() {
+    try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { st = null; }
+    if (!st) return landing();
+    try { info = await api(A('')); } catch { localStorage.removeItem(KEY); st = null; return landing(); }
+    if (info.status === 'submitted') return finished();
+    // Page was reloaded mid-test: record it, then require a click to re-enter fullscreen.
+    questions = info.questions; answers = info.answers;
+    root.innerHTML = `<div class="wrap"><div class="card" style="margin-top:40px;text-align:center"><h2>Welcome back</h2>
+      <p class="mute">Your test is still in progress. Reloading counts as a violation.</p>
+      <button class="primary" id="re" style="padding:12px 24px">Continue test</button></div></div>`;
+    sendViolation('reloaded', 'Page was reloaded / reopened', true);
+    document.getElementById('re').onclick = async () => { await enterFs(); begin(true); };
+  }
+
+  async function begin(resumed = false) {
+    if (!resumed) { info = await api(A('')); questions = info.questions; answers = info.answers; }
+    examActive = true;
+    arm();
+    openWs();
+    renderExam();
+    startTimer();
+  }
+
+  function renderExam() {
+    const total = questions.length;
+    root.innerHTML = `
+      <div class="bar"><b class="grow" style="flex:1">${esc(info.title)}</b><span id="strikes" class="small"></span><span id="timer" class="badge b-gray" style="display:none"></span></div>
+      <div class="wrap" id="qs">${questions.map((q, i) => qHtml(q, i)).join('')}
+        <div class="row" style="margin:20px 0"><span class="grow mute small" id="prog"></span><button class="primary" id="submit" style="padding:12px 28px">Submit test</button></div></div>`;
+    root.querySelectorAll('[data-c]').forEach((el) => el.onclick = () => {
+      const [qid, k] = el.dataset.c.split('|'); answers[qid] = +k;
+      el.parentElement.querySelectorAll('.choice').forEach((c) => c.classList.remove('sel')); el.classList.add('sel');
+      scheduleSave();
+    });
+    root.querySelectorAll('[data-s]').forEach((el) => {
+      el.oninput = () => { answers[el.dataset.s] = el.value; scheduleSave(); };
+      el.onpaste = (e) => e.preventDefault();
+    });
+    document.getElementById('submit').onclick = () => {
+      const left = questions.filter((q) => answers[q.id] === undefined || answers[q.id] === '').length;
+      if (confirm(left ? `${left} question(s) unanswered. Submit anyway?` : 'Submit your test?')) submit();
+    };
+    updateHud();
+  }
+
+  function qHtml(q, i) {
+    const a = answers[q.id];
+    let body;
+    if (q.type === 'short') body = `<input type="text" data-s="${q.id}" value="${esc(a ?? '')}" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Your answer">`;
+    else body = q.options.map((o, k) => `<div class="choice ${a === k ? 'sel' : ''}" data-c="${q.id}|${k}"><span>${'ABCDEFGH'[k] || ''}.</span><span>${esc(o)}</span></div>`).join('');
+    return `<div class="q"><div class="small mute">Question ${i + 1} of ${questions.length} · ${q.points} pt${q.points > 1 ? 's' : ''}</div><div class="t">${esc(q.text)}</div>${body}</div>`;
+  }
+
+  function updateHud() {
+    const s = document.getElementById('strikes');
+    if (s) s.innerHTML = info.maxStrikes ? `Violations: <b style="color:${info.strikes ? 'var(--bad)' : 'inherit'}">${info.strikes}/${info.maxStrikes}</b>` : '';
+    const p = document.getElementById('prog');
+    if (p) p.textContent = `${questions.filter((q) => answers[q.id] !== undefined && answers[q.id] !== '').length} of ${questions.length} answered`;
+  }
+
+  function startTimer() {
+    clearInterval(timerInt);
+    const el = document.getElementById('timer');
+    if (!info.deadline || !el) return;
+    el.style.display = '';
+    const tick = () => {
+      const left = Math.max(0, info.deadline - Date.now());
+      const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+      el.textContent = `⏱ ${m}:${String(s).padStart(2, '0')}`;
+      el.className = 'badge ' + (left < 60000 ? 'b-off' : 'b-gray');
+      if (left <= 0) { clearInterval(timerInt); submit(true); }
+    };
+    tick(); timerInt = setInterval(tick, 1000);
+  }
+
+  /* ---------- saving / submitting ---------- */
+  function scheduleSave() { updateHud(); clearTimeout(saveTimer); saveTimer = setTimeout(save, 600); }
+  async function save() {
+    clearTimeout(saveTimer);
+    try { await api(A('/answers'), 'PUT', { answers }); }
+    catch (e) { if (e.status === 409) finished(); }
+  }
+  async function submit() {
+    if (!examActive) return;
+    await save();
+    try { info = await api(A('/submit'), 'POST'); } catch { /* ended elsewhere */ }
+    finished();
+  }
+  function finished() {
+    examActive = false; disarm(); clearInterval(timerInt);
+    if (ws) { try { ws.close(); } catch { /* */ } ws = null; }
+    localStorage.removeItem(KEY);
+    if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+    const lockEl = document.getElementById('lock'); if (lockEl) lockEl.remove();
+    const r = info?.result;
+    const auto = info?.autoSubmitted;
+    root.innerHTML = `<div class="wrap"><div class="card" style="margin-top:40px;text-align:center">
+      <h2>${auto ? '🚫 Test submitted automatically' : '✅ Test submitted'}</h2>
+      <p class="mute">${auto ? 'Too many violations were recorded, so your test was submitted and your teacher was notified.' : 'Your answers were saved. You can close this page.'}</p>
+      ${r ? `<p style="font-size:28px;margin:12px 0"><b>${r.score} / ${r.max}</b></p>` : ''}</div></div>`;
+  }
+
+  /* ---------- realtime link to teacher ---------- */
+  function openWs() {
+    if (!examActive) return;
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws/attempt/${st.attemptId}?t=${encodeURIComponent(st.token)}`);
+    ws.onmessage = (e) => { if (e.data === 'pong') return; try { if (JSON.parse(e.data).type === 'ended') refreshState(); } catch { /* */ } };
+    ws.onclose = () => { clearInterval(ws?.__ping); if (examActive) wsTimer = setTimeout(openWs, 1500); };
+    ws.onopen = () => { ws.__ping = setInterval(() => { try { ws.send('ping'); } catch { /* */ } }, 25000); };
+  }
+  async function refreshState() {
+    try { info = await api(A('')); if (info.status === 'submitted') finished(); } catch { /* */ }
+  }
+
+  /* ---------- anti-cheat ---------- */
+  async function sendViolation(kind, detail, beacon = false) {
+    if (!st) return;
+    const url = A('/violation');
+    const payload = JSON.stringify({ kind, detail });
+    if (beacon && navigator.sendBeacon) { navigator.sendBeacon(url, payload); return; }
+    try {
+      const v = await api(url, 'POST', { kind, detail });
+      info = { ...info, ...v };
+      updateHud();
+      if (v.status === 'submitted') finished();
+    } catch { /* offline: teacher will see a disconnect */ }
+  }
+
+  function showLock(reason) {
+    if (!examActive) return;
+    let el = document.getElementById('lock');
+    if (!el) { el = document.createElement('div'); el.id = 'lock'; el.className = 'lock'; document.body.appendChild(el); }
+    locked = true;
+    const left = info.maxStrikes ? info.maxStrikes - info.strikes : null;
+    el.innerHTML = `<div style="font-size:56px">⚠️</div><h1 style="margin:0">Violation recorded</h1>
+      <p style="max-width:420px;font-size:18px;margin:0">${esc(reason)}. Your teacher has been notified.${left !== null ? `<br><b>${left} more and your test is submitted automatically.</b>` : ''}</p>
+      <button id="back">${canFullscreen ? 'Return to full screen' : 'Back to test'}</button>`;
+    el.querySelector('#back').onclick = async () => {
+      if (canFullscreen) { await enterFs(); if (!isFs()) return; }
+      el.remove(); locked = false;
+    };
+  }
+
+  // leave events (fullscreen exit, tab hidden, blur) usually fire together: report the first only
+  function leave(kind, reason) {
+    if (!examActive) return;
+    const t = Date.now();
+    showLock(reason);
+    if (t - lastLeave < 1500) return;
+    lastLeave = t;
+    sendViolation(kind, reason).then(() => { if (locked) showLock(reason); });
+  }
+
+  const block = (kind, reason) => (e) => {
+    if (!examActive) return;
+    e.preventDefault();
+    sendViolation(kind, reason);
+    toastMsg(reason + ' is blocked');
+  };
+  function toastMsg(text) {
+    let t = document.getElementById('tl-toast');
+    if (!t) { t = document.createElement('div'); t.id = 'tl-toast'; t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:200;font-size:14px'; document.body.appendChild(t); }
+    t.textContent = '🚫 ' + text + ' — teacher notified'; clearTimeout(t._t); t._t = setTimeout(() => t.remove(), 2500);
+  }
+
+  const handlers = {
+    fullscreenchange: () => { if (canFullscreen && examActive && !isFs()) leave('fullscreen_exit', 'You exited full screen'); },
+    webkitfullscreenchange: () => { if (canFullscreen && examActive && !isFs()) leave('fullscreen_exit', 'You exited full screen'); },
+    visibilitychange: () => { if (document.hidden) leave('tab_hidden', 'You switched tab or minimised the window'); },
+    blur: () => { if (!document.hidden) leave('window_blur', 'You left the test window'); },
+    copy: block('copy', 'Copying'), cut: block('cut', 'Cutting'), paste: block('paste', 'Pasting'),
+    contextmenu: (e) => { if (examActive) { e.preventDefault(); sendViolation('contextmenu', 'Right-click'); } },
+    dragstart: (e) => e.preventDefault(), selectstart: (e) => { if (!e.target.closest?.('input,textarea') && e.target.nodeType !== 3) e.preventDefault(); },
+    keydown: (e) => {
+      if (!examActive) return;
+      const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+      if (mod && ['c', 'x', 'v'].includes(k)) { e.preventDefault(); sendViolation({ c: 'copy', x: 'cut', v: 'paste' }[k], 'Keyboard shortcut'); toastMsg('Clipboard shortcut is blocked'); }
+      else if (mod && ['p', 's', 'u', 'a'].includes(k)) { e.preventDefault(); sendViolation(k === 'p' ? 'print' : 'blocked_key', `Ctrl+${k.toUpperCase()}`); }
+      else if (e.key === 'F12' || (mod && e.shiftKey && ['i', 'j', 'c'].includes(k))) { e.preventDefault(); sendViolation('devtools', 'Dev tools shortcut'); }
+      else if (e.key === 'PrintScreen') { sendViolation('print', 'PrintScreen'); try { navigator.clipboard.writeText(''); } catch { /* */ } }
+    },
+    beforeprint: () => { if (examActive) sendViolation('print', 'Print dialog'); },
+    pagehide: () => { if (examActive) sendViolation('page_closing', 'Page closed / reloaded', true); },
+    beforeunload: (e) => { if (examActive) { e.preventDefault(); e.returnValue = ''; } },
+  };
+  const targets = { blur: window, beforeprint: window, pagehide: window, beforeunload: window };
+  function arm() { for (const [ev, fn] of Object.entries(handlers)) (targets[ev] || document).addEventListener(ev, fn, true); }
+  function disarm() { for (const [ev, fn] of Object.entries(handlers)) (targets[ev] || document).removeEventListener(ev, fn, true); }
+
+  // Best-effort: stop back-navigation closing the exam
+  history.pushState(null, '', location.href);
+  window.addEventListener('popstate', () => { if (examActive) { history.pushState(null, '', location.href); sendViolation('page_closing', 'Back button', false); } });
+
+  resume();
+})();
