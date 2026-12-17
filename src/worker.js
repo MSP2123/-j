@@ -9,6 +9,7 @@ export class Store extends DurableObject {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
       for (const stmt of SCHEMA.split(';').map((s) => s.trim()).filter(Boolean)) ctx.storage.sql.exec(stmt);
+      try { ctx.storage.sql.exec('ALTER TABLE sessions ADD COLUMN extra_min INTEGER NOT NULL DEFAULT 0'); } catch { /* already there */ }
     });
   }
   run(sql, params, mode) {
@@ -197,10 +198,10 @@ async function finalize(env, attempt, auto = false) {
 /* ---------- attempt auth ---------- */
 async function loadAttempt(env, id, token) {
   const a = await env.DB.prepare(
-    `SELECT a.*, s.questions, s.status AS sstatus, s.time_limit_min, s.max_strikes, s.title, s.show_score, s.code
+    `SELECT a.*, s.questions, s.status AS sstatus, s.time_limit_min, s.extra_min, s.max_strikes, s.title, s.show_score, s.code
      FROM attempts a JOIN sessions s ON s.id = a.session_id WHERE a.id = ?`).bind(id).first();
   if (!a || !safeEq(a.token, token || '')) throw new HttpError(403, 'Invalid attempt');
-  a.deadline = a.time_limit_min ? a.started_at + a.time_limit_min * 60000 : null;
+  a.deadline = a.time_limit_min ? a.started_at + (a.time_limit_min + (a.extra_min || 0)) * 60000 : null;
   // lazily close attempts whose time ran out
   if (a.status === 'in_progress' && a.deadline && now() > a.deadline + 30000) {
     const r = await finalize(env, a);
@@ -345,7 +346,7 @@ route('GET', '/api/sessions/([\\w-]+)', async (req, env, m) => {
   } catch { /* ignore */ }
   return json({
     id: s.id, code: s.code, title: s.title, status: s.status, createdAt: s.created_at, endedAt: s.ended_at,
-    timeLimitMin: s.time_limit_min, maxStrikes: s.max_strikes, questions: JSON.parse(s.questions),
+    timeLimitMin: s.time_limit_min, extraMin: s.extra_min || 0, maxStrikes: s.max_strikes, questions: JSON.parse(s.questions),
     attempts: att.results.map((a) => ({ ...a, answers: JSON.parse(a.answers), autoSubmitted: !!a.auto_submitted })),
     violations: vio.results, online,
   });
@@ -358,6 +359,41 @@ route('POST', '/api/sessions/([\\w-]+)/end', async (req, env, m) => {
   const { results } = await env.DB.prepare("SELECT * FROM attempts WHERE session_id=? AND status='in_progress'").bind(s.id).all();
   for (const a of results) await finalize(env, { ...a, questions: s.questions });
   await notify(env, s.id, 'all', { type: 'ended' });
+  return json({ ok: true });
+});
+
+route('POST', '/api/sessions/([\\w-]+)/announce', async (req, env, m) => {
+  const tid = await requireTeacher(req, env);
+  const s = await ownedSession(env, m[1], tid);
+  const text = clip((await body(req)).text, 300);
+  if (!text) throw new HttpError(400, 'Write a message');
+  await notify(env, s.id, 'student', { type: 'announce', text });
+  return json({ ok: true });
+});
+
+route('POST', '/api/sessions/([\\w-]+)/extend', async (req, env, m) => {
+  const tid = await requireTeacher(req, env);
+  const s = await ownedSession(env, m[1], tid);
+  if (!s.time_limit_min) throw new HttpError(400, 'This test has no time limit');
+  const mins = Math.max(1, Math.min(120, parseInt((await body(req)).minutes) || 5));
+  await env.DB.prepare('UPDATE sessions SET extra_min = extra_min + ? WHERE id=?').bind(mins, s.id).run();
+  await notify(env, s.id, 'student', { type: 'refresh', text: `Your teacher added ${mins} minute${mins > 1 ? 's' : ''}` });
+  return json({ ok: true, extraMin: (s.extra_min || 0) + mins });
+});
+
+route('POST', '/api/sessions/([\\w-]+)/attempts/([\\w-]+)/(submit|reset)', async (req, env, m) => {
+  const tid = await requireTeacher(req, env);
+  const s = await ownedSession(env, m[1], tid);
+  const a = await env.DB.prepare('SELECT * FROM attempts WHERE id=? AND session_id=?').bind(m[2], s.id).first();
+  if (!a) throw new HttpError(404, 'Student not found');
+  if (m[3] === 'submit') {
+    if (a.status === 'in_progress') await finalize(env, { ...a, questions: s.questions });
+    await notify(env, s.id, 'student', { type: 'refresh' });
+  } else {
+    await env.DB.prepare('UPDATE attempts SET strikes=0 WHERE id=? AND status=?').bind(a.id, 'in_progress').run();
+    await notify(env, s.id, 'student', { type: 'refresh', text: 'Your teacher reset your violations' });
+    await notify(env, s.id, 'teacher', { type: 'progress', attemptId: a.id });
+  }
   return json({ ok: true });
 });
 

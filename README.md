@@ -20,3 +20,10 @@ npm run dev      # local
 npm run deploy   # builds public/ into the Worker and deploys with wrangler
 ```
 `npm run build` embeds `public/` into `src/assets.generated.js` (git-ignored).
+
+## Teacher controls (live session)
+- 📣 Message the whole class (appears as a banner on every student's screen)
+- ⏱ Add +5 minutes for everyone (timed tests)
+- Per student: reset strikes, or force-submit
+- Results overview with class average and % correct per question
+- Duplicate a test from the dashboard

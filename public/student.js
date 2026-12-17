@@ -15,7 +15,7 @@
   let st = null;           // {attemptId, token}
   let info = null;         // attempt view from server
   let questions = [], answers = {};
-  let examActive = false, locked = false, ws = null, wsTimer = null, timerInt = null, saveTimer = null, lastLeave = 0;
+  let syncInt = null, examActive = false, locked = false, ws = null, wsTimer = null, timerInt = null, saveTimer = null, lastLeave = 0;
 
   async function api(path, method = 'GET', data) {
     const res = await fetch(path, { method, headers: data ? { 'content-type': 'application/json' } : {}, body: data ? JSON.stringify(data) : undefined });
@@ -81,6 +81,7 @@
     examActive = true;
     arm();
     openWs();
+    clearInterval(syncInt); syncInt = setInterval(refreshState, 20000);
     renderExam();
     startTimer();
   }
@@ -151,7 +152,7 @@
     finished();
   }
   function finished() {
-    examActive = false; disarm(); clearInterval(timerInt);
+    examActive = false; disarm(); clearInterval(timerInt); clearInterval(syncInt);
     if (ws) { try { ws.close(); } catch { /* */ } ws = null; }
     localStorage.removeItem(KEY);
     if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
@@ -168,12 +169,27 @@
   function openWs() {
     if (!examActive) return;
     ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/ws/attempt/${st.attemptId}?t=${encodeURIComponent(st.token)}`);
-    ws.onmessage = (e) => { if (e.data === 'pong') return; try { if (JSON.parse(e.data).type === 'ended') refreshState(); } catch { /* */ } };
+    ws.onmessage = (e) => {
+      if (e.data === 'pong') return;
+      let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m.type === 'announce') banner('📣 Teacher: ' + m.text, 12000);
+      else if (m.type === 'ended' || m.type === 'refresh') { if (m.text) banner(m.text, 6000); refreshState(); }
+    };
     ws.onclose = () => { clearInterval(ws?.__ping); if (examActive) wsTimer = setTimeout(openWs, 1500); };
-    ws.onopen = () => { ws.__ping = setInterval(() => { try { ws.send('ping'); } catch { /* */ } }, 25000); };
+    ws.onopen = () => { refreshState(); ws.__ping = setInterval(() => { try { ws.send('ping'); } catch { /* */ } }, 25000); };
   }
   async function refreshState() {
-    try { info = await api(A('')); if (info.status === 'submitted') finished(); } catch { /* */ }
+    try {
+      info = await api(A(''));
+      if (info.status === 'submitted') return finished();
+      updateHud(); startTimer();
+      if (locked) showLock('Violation recorded');
+    } catch { /* */ }
+  }
+  function banner(text, ms) {
+    const b = document.createElement('div');
+    b.style.cssText = 'position:fixed;top:60px;left:50%;transform:translateX(-50%);background:#1e3a8a;color:#fff;padding:12px 18px;border-radius:10px;z-index:150;max-width:90vw;box-shadow:0 6px 20px #0004;font-size:16px';
+    b.textContent = text; document.body.appendChild(b); setTimeout(() => b.remove(), ms);
   }
 
   /* ---------- anti-cheat ---------- */

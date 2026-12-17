@@ -89,13 +89,18 @@ async function viewTests() {
       <div class="card row">
         <div class="grow"><h3 style="margin:0">${esc(t.title)}</h3>
           <span class="mute small">${t.questions.length} questions · ${t.timeLimitMin ? t.timeLimitMin + ' min' : 'no time limit'} · ${t.maxStrikes ? 'auto-submit at ' + t.maxStrikes + ' strikes' : 'warn only'}</span></div>
-        <a class="btn" href="#/tests/${t.id}">Edit</a>
+        <button data-dup="${t.id}" title="Duplicate">⧉</button><a class="btn" href="#/tests/${t.id}">Edit</a>
         <button class="primary" data-start="${t.id}">▶ Start test</button>
       </div>`).join('') : '<div class="card mute">No tests yet. Create your first one!</div>'}
     <h2 style="margin-top:28px">Past sessions</h2>
     ${sessions.filter((s) => s.status !== 'live').length ? `<div class="card"><table><tr><th>Test</th><th>Date</th><th>Students</th><th></th></tr>
       ${sessions.filter((s) => s.status !== 'live').map((s) => `<tr><td>${esc(s.title)}</td><td>${fmtDate(s.created_at)}</td><td>${s.students}</td><td><a href="#/session/${s.id}">Results</a></td></tr>`).join('')}</table></div>` : '<p class="mute">None yet.</p>'}
   `);
+  document.querySelectorAll('[data-dup]').forEach((b) => b.onclick = async () => {
+    const t = tests.find((x) => x.id === b.dataset.dup);
+    await api('/api/tests', 'POST', { ...t, title: 'Copy of ' + t.title, questions: t.questions.map((q) => ({ ...q, id: uid() })) });
+    viewTests();
+  });
   document.querySelectorAll('[data-start]').forEach((b) => b.onclick = async () => {
     b.disabled = true;
     try { const s = await api(`/api/tests/${b.dataset.start}/sessions`, 'POST'); location.hash = '#/session/' + s.id; }
@@ -237,6 +242,7 @@ function renderSession(first) {
   const scroll = window.scrollY;
   shell(`
     <div class="row" style="margin-bottom:12px"><a href="#/tests">← Back</a><span class="grow"></span>
+      ${live ? `<button id="announce">📣 Message class</button>${S.timeLimitMin ? '<button id="extend">⏱ +5 min</button>' : ''}` : ''}
       ${live ? '<button class="danger solid" id="end">■ End test for everyone</button>' : '<button id="csv">⬇ Export CSV</button><button class="danger" id="delsess">Delete session</button>'}</div>
     <div class="card"><div class="row" style="gap:24px;align-items:flex-start">
       ${live ? `<div><div class="qrbox" id="qr">${qrSvg(link)}</div><button id="present" style="margin-top:8px;width:200px">⛶ Show QR full screen</button></div>` : ''}
@@ -251,15 +257,30 @@ function renderSession(first) {
     <div class="card"><h3>Students</h3>
       ${S.attempts.length ? `<table><tr><th>Name</th><th>Status</th><th>Strikes</th><th>Answered</th><th>Last event</th><th>Score</th></tr>${attemptRows()}</table>` : '<p class="mute">Waiting for students to join… have them scan the QR code.</p>'}
       <p class="small mute" style="margin-bottom:0">Click a student to see their full violation timeline and answers.</p></div>
+    ${analyticsHtml()}
     <div class="card"><h3>Live alerts</h3><div class="feed" id="feed">${feed.length ? feed.map((f) => `<div>${f}</div>`).join('') : '<span class="mute small">Nothing yet — violations will appear here instantly.</span>'}</div></div>`);
   window.scrollTo(0, scroll);
   const $ = (s) => $app.querySelector(s);
   if ($('#end')) $('#end').onclick = async () => { if (confirm('End the test now? All in-progress attempts will be submitted and graded.')) { await api(`/api/sessions/${S.id}/end`, 'POST'); loadSession(S.id); } };
+  if ($('#announce')) $('#announce').onclick = async () => { const text = prompt('Message to show every student:'); if (text) { await api(`/api/sessions/${S.id}/announce`, 'POST', { text }); toast('Message sent', 'info'); } };
+  if ($('#extend')) $('#extend').onclick = async () => { await api(`/api/sessions/${S.id}/extend`, 'POST', { minutes: 5 }); toast('Added 5 minutes for everyone', 'info'); loadSession(S.id); };
   if ($('#copy')) $('#copy').onclick = () => { navigator.clipboard.writeText(link); toast('Link copied', 'info'); };
   if ($('#present')) $('#present').onclick = () => presentQr(link);
   if ($('#csv')) $('#csv').onclick = exportCsv;
   if ($('#delsess')) $('#delsess').onclick = async () => { if (confirm('Delete this session and all results?')) { await api('/api/sessions/' + S.id, 'DELETE'); location.hash = '#/tests'; } };
   $app.querySelectorAll('[data-att]').forEach((tr) => tr.onclick = () => attemptModal(tr.dataset.att));
+}
+
+function analyticsHtml() {
+  const done = S.attempts.filter((a) => a.status === 'submitted');
+  if (!done.length) return '';
+  const okq = (q, v) => { if (v === undefined || v === '') return false; const n = (s) => String(s).trim().toLowerCase().replace(/\s+/g, ' '); return q.type === 'short' ? q.correct.some((c) => n(c) === n(v)) : Number(v) === q.correct; };
+  const avg = done.reduce((s, a) => s + (a.max_score ? a.score / a.max_score : 0), 0) / done.length;
+  const rows = S.questions.map((q, i) => {
+    const pct = Math.round(100 * done.filter((a) => okq(q, a.answers[q.id])).length / done.length);
+    return `<tr><td class="small mute">Q${i + 1}</td><td>${esc(q.text.slice(0, 70))}</td><td style="width:140px"><div style="background:#eceef4;border-radius:6px;height:10px"><div style="width:${pct}%;background:${pct < 40 ? 'var(--bad)' : pct < 70 ? 'var(--warn)' : 'var(--ok)'};height:10px;border-radius:6px"></div></div></td><td><b>${pct}%</b></td></tr>`;
+  }).join('');
+  return `<div class="card"><h3>Results overview</h3><p class="mute small">Class average: <b>${Math.round(avg * 100)}%</b> across ${done.length} submission(s). Share of students answering each question correctly:</p><table>${rows}</table></div>`;
 }
 
 function presentQr(link) {
@@ -283,13 +304,15 @@ function attemptModal(attId) {
   };
   const correctText = (q) => esc(q.type === 'short' ? q.correct.join(' / ') : q.options[q.correct]);
   const ok = (q) => { const v = a.answers[q.id]; if (v === undefined || v === '') return false; return q.type === 'short' ? q.correct.some((c) => c.trim().toLowerCase().replace(/\s+/g, ' ') === String(v).trim().toLowerCase().replace(/\s+/g, ' ')) : Number(v) === q.correct; };
-  el.innerHTML = `<div class="modal"><div class="row"><h2 class="grow" style="margin:0">${esc(a.name)}</h2><button id="x">Close</button></div>
+  el.innerHTML = `<div class="modal"><div class="row"><h2 class="grow" style="margin:0">${esc(a.name)}</h2>${a.status === 'in_progress' ? '<button id="rst">Reset strikes</button><button class="danger" id="sub">Force submit</button>' : ''}<button id="x">Close</button></div>
     <p class="mute small">Joined ${fmtTime(a.started_at)}${a.submitted_at ? ' · submitted ' + fmtTime(a.submitted_at) : ''}${a.autoSubmitted ? ' · <b style="color:var(--bad)">auto-submitted due to violations</b>' : ''}${a.status === 'submitted' ? ` · score <b>${a.score}/${a.max_score}</b>` : ''}</p>
     <h3>Violation timeline (${vs.length})</h3>
     ${vs.length ? `<table>${vs.map((v) => `<tr><td class="small mute">${fmtTime(v.at)}</td><td>${esc(vlabel(v.kind))}${v.detail ? ` <span class="mute small">${esc(v.detail)}</span>` : ''}</td><td>${v.strike ? '<span class="badge b-off">strike</span>' : '<span class="badge b-gray">logged</span>'}</td></tr>`).join('')}</table>` : '<p class="mute">No violations 🎉</p>'}
     ${a.status === 'submitted' ? `<h3 style="margin-top:16px">Answers</h3><table>${S.questions.map((q, i) => `<tr><td class="small mute">Q${i + 1}</td><td>${esc(q.text)}<div class="small">Answer: ${answerText(q)} ${ok(q) ? '<span class="ok">✓</span>' : `<span class="no">✗</span> <span class="mute">(correct: ${correctText(q)})</span>`}</div></td></tr>`).join('')}</table>` : ''}
   </div>`;
   el.querySelector('#x').onclick = () => el.remove();
+  const act = (sel, what, ask) => { const b = el.querySelector(sel); if (b) b.onclick = async () => { if (ask && !confirm(ask)) return; await api(`/api/sessions/${S.id}/attempts/${attId}/${what}`, 'POST'); el.remove(); loadSession(S.id); }; };
+  act('#rst', 'reset'); act('#sub', 'submit', `Submit ${a.name}'s test now?`);
   el.onclick = (e) => { if (e.target === el) el.remove(); };
   document.body.appendChild(el);
 }
