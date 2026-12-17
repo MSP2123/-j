@@ -33,7 +33,7 @@ const VIOLATION_LABELS = {
   fullscreen_exit: 'left fullscreen', tab_hidden: 'switched tab / minimised', window_blur: 'left the test window',
   copy: 'tried to COPY', cut: 'tried to CUT', paste: 'tried to PASTE', contextmenu: 'right-clicked',
   page_closing: 'tried to close / reload the page', disconnected: 'disconnected', devtools: 'opened dev tools',
-  print: 'tried to print', cursor_left: 'moved the cursor off the test page', blocked_key: 'pressed a blocked key', reloaded: 'reloaded the page', unsupported_fullscreen: 'device has no fullscreen',
+  print: 'tried to print', cursor_left: 'moved the cursor off the test page', fullscreen_blocked: 'is faking/blocking fullscreen (extension?)', blocked_key: 'pressed a blocked key', reloaded: 'reloaded the page', unsupported_fullscreen: 'device has no fullscreen',
 };
 const vlabel = (k) => VIOLATION_LABELS[k] || k;
 

@@ -5,7 +5,10 @@
   const KEY = 'testlock:' + CODE;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const canFullscreen = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
-  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const claimsFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  // Extensions can swallow fullscreenchange events or fake fullscreenElement, so also verify the window really fills the screen.
+  const sizeOk = () => Math.abs(innerWidth - screen.width) <= screen.width * 0.05 && Math.abs(innerHeight - screen.height) <= screen.height * 0.05;
+  const isFs = () => claimsFs() && sizeOk();
   const enterFs = () => {
     const el = document.documentElement;
     const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen?.();
@@ -55,6 +58,12 @@
       if (name.length < 2) { document.getElementById('err').textContent = 'Enter your name'; return; }
       document.getElementById('go').disabled = true;
       await enterFs(); // must happen inside the click handler
+      await new Promise((r) => setTimeout(r, 350));
+      if (canFullscreen && !isFs()) {
+        document.getElementById('err').textContent = 'Full screen was blocked. Turn off any extension that blocks full screen (or use a clean browser profile / Incognito with extensions off), then try again.';
+        document.getElementById('go').disabled = false;
+        return;
+      }
       try {
         st = await api(`/api/join/${CODE}/start`, 'POST', { name });
         localStorage.setItem(KEY, JSON.stringify(st));
@@ -74,7 +83,7 @@
       <p class="mute">Your test is still in progress. Reloading counts as a violation.</p>
       <button class="primary" id="re" style="padding:12px 24px">Continue test</button></div></div>`;
     sendViolation('reloaded', 'Page was reloaded / reopened', true);
-    document.getElementById('re').onclick = async () => { await enterFs(); begin(true); };
+    document.getElementById('re').onclick = async () => { await enterFs(); await new Promise((r) => setTimeout(r, 350)); begin(true); };
   }
 
   async function begin(resumed = false) {
@@ -217,7 +226,7 @@
       <p style="max-width:420px;font-size:18px;margin:0">${esc(reason)}. Your teacher has been notified.${left !== null ? `<br><b>${left} more and your test is submitted automatically.</b>` : ''}</p>
       <button id="back">${canFullscreen ? 'Return to full screen' : 'Back to test'}</button>`;
     el.querySelector('#back').onclick = async () => {
-      if (canFullscreen) { await enterFs(); if (!isFs()) return; }
+      if (canFullscreen) { await enterFs(); await new Promise((r) => setTimeout(r, 350)); if (!isFs()) { el.querySelector('p').insertAdjacentHTML('beforeend', '<br><b>Full screen is being blocked. Disable any full-screen-blocking extension.</b>'); return; } }
       el.remove(); locked = false;
     };
   }
@@ -245,6 +254,7 @@
   }
 
   const handlers = {
+    resize: () => { if (canFullscreen && examActive && !locked && claimsFs() && !sizeOk()) leave('fullscreen_blocked', 'Window shrank (fake full screen?)'); },
     fullscreenchange: () => { if (canFullscreen && examActive && !isFs()) leave('fullscreen_exit', 'You exited full screen'); },
     webkitfullscreenchange: () => { if (canFullscreen && examActive && !isFs()) leave('fullscreen_exit', 'You exited full screen'); },
     visibilitychange: () => { if (document.hidden) leave('tab_hidden', 'You switched tab or minimised the window'); },
@@ -264,7 +274,7 @@
     pagehide: () => { if (examActive) sendViolation('page_closing', 'Page closed / reloaded', true); },
     beforeunload: (e) => { if (examActive) { e.preventDefault(); e.returnValue = ''; } },
   };
-  const targets = { blur: window, beforeprint: window, pagehide: window, beforeunload: window };
+  const targets = { resize: window, blur: window, beforeprint: window, pagehide: window, beforeunload: window };
   // Cursor off the page (e.g. dragged to a second monitor or the browser toolbar). Mouse devices only.
   let cursorTimer = null;
   const cursorOut = () => {
@@ -282,9 +292,18 @@
   };
   const cursorIn = () => { clearTimeout(cursorTimer); document.getElementById('cursor-warn')?.remove(); };
   const root_el = document.documentElement;
+  // Watchdog: don't rely on events alone (extensions can suppress them).
+  let fsWatch = null;
+  const watchFs = () => {
+    if (!examActive || !canFullscreen || locked) return;
+    if (!claimsFs()) leave('fullscreen_exit', 'Full screen is off');
+    else if (!sizeOk()) leave('fullscreen_blocked', 'Full screen is faked or blocked (extension?)');
+  };
   function arm() {
+    clearInterval(fsWatch); fsWatch = setInterval(watchFs, 700);
     root_el.addEventListener('mouseleave', cursorOut); root_el.addEventListener('mouseenter', cursorIn); for (const [ev, fn] of Object.entries(handlers)) (targets[ev] || document).addEventListener(ev, fn, true); }
   function disarm() {
+    clearInterval(fsWatch);
     root_el.removeEventListener('mouseleave', cursorOut); root_el.removeEventListener('mouseenter', cursorIn); cursorIn(); for (const [ev, fn] of Object.entries(handlers)) (targets[ev] || document).removeEventListener(ev, fn, true); }
 
   // Best-effort: stop back-navigation closing the exam
