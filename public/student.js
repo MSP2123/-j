@@ -37,6 +37,7 @@
     const rules = [
       'The test opens in <b>full screen</b>. Do not exit it.',
       'Do not switch tabs or apps, or minimise the window.',
+      matchMedia('(pointer:fine)').matches ? 'Keep your <b>mouse cursor on the page</b> — moving it off the page is a violation.' : '',
       'Copy, paste, right-click and printing are <b>blocked</b>.',
       'Closing or reloading the page is recorded.',
       meta.maxStrikes ? `After <b>${meta.maxStrikes} violations</b> your test is <b>submitted automatically</b>.` : 'Your teacher is notified instantly of every violation.',
@@ -44,7 +45,7 @@
     root.innerHTML = `<div class="wrap"><div class="card" style="margin-top:30px">
       <h2>${esc(meta.title)}</h2>
       <p class="mute">${meta.questionCount} questions${meta.timeLimitMin ? ' · ' + meta.timeLimitMin + ' minutes' : ''}</p>
-      <ul style="line-height:1.8">${rules.map((r) => `<li>${r}</li>`).join('')}</ul>
+      <ul style="line-height:1.8">${rules.filter(Boolean).map((r) => `<li>${r}</li>`).join('')}</ul>
       ${canFullscreen ? '' : '<p class="small" style="color:var(--warn)">⚠ Your device can\'t force full screen. Tab switching is still tracked and reported.</p>'}
       <label class="f">Your full name</label><input id="name" maxlength="60" autocomplete="off" placeholder="First and last name">
       <div class="err" id="err"></div>
@@ -264,8 +265,27 @@
     beforeunload: (e) => { if (examActive) { e.preventDefault(); e.returnValue = ''; } },
   };
   const targets = { blur: window, beforeprint: window, pagehide: window, beforeunload: window };
-  function arm() { for (const [ev, fn] of Object.entries(handlers)) (targets[ev] || document).addEventListener(ev, fn, true); }
-  function disarm() { for (const [ev, fn] of Object.entries(handlers)) (targets[ev] || document).removeEventListener(ev, fn, true); }
+  // Cursor off the page (e.g. dragged to a second monitor or the browser toolbar). Mouse devices only.
+  let cursorTimer = null;
+  const cursorOut = () => {
+    if (!examActive || locked || !matchMedia('(pointer:fine)').matches) return;
+    clearTimeout(cursorTimer);
+    cursorTimer = setTimeout(() => { // short grace so a quick flick to the edge isn't punished
+      let b = document.getElementById('cursor-warn');
+      if (!b) {
+        b = document.createElement('div'); b.id = 'cursor-warn';
+        b.style.cssText = 'position:fixed;inset:0 0 auto 0;background:#b91c1c;color:#fff;text-align:center;padding:14px;z-index:120;font-weight:700';
+        b.textContent = '⚠ Cursor left the page — move it back. Your teacher has been notified.'; document.body.appendChild(b);
+      }
+      sendViolation('cursor_left', 'Mouse cursor left the page');
+    }, 400);
+  };
+  const cursorIn = () => { clearTimeout(cursorTimer); document.getElementById('cursor-warn')?.remove(); };
+  const root_el = document.documentElement;
+  function arm() {
+    root_el.addEventListener('mouseleave', cursorOut); root_el.addEventListener('mouseenter', cursorIn); for (const [ev, fn] of Object.entries(handlers)) (targets[ev] || document).addEventListener(ev, fn, true); }
+  function disarm() {
+    root_el.removeEventListener('mouseleave', cursorOut); root_el.removeEventListener('mouseenter', cursorIn); cursorIn(); for (const [ev, fn] of Object.entries(handlers)) (targets[ev] || document).removeEventListener(ev, fn, true); }
 
   // Best-effort: stop back-navigation closing the exam
   history.pushState(null, '', location.href);

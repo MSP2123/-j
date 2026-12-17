@@ -165,7 +165,7 @@ async function notify(env, sessionId, target, payload) {
   } catch (e) { console.error('notify failed', e); }
 }
 
-const STRIKE_KINDS = new Set(['fullscreen_exit', 'tab_hidden', 'window_blur', 'copy', 'cut', 'paste', 'page_closing', 'devtools', 'print']);
+const STRIKE_KINDS = new Set(['fullscreen_exit', 'tab_hidden', 'window_blur', 'copy', 'cut', 'paste', 'page_closing', 'devtools', 'print', 'cursor_left']);
 
 async function logViolation(env, attempt, kind, detail) {
   const t = now();
