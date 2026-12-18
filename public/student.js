@@ -134,9 +134,12 @@
     document.getElementById('re').onclick = async () => { await enterFs(); await new Promise((r) => setTimeout(r, 350)); begin(true); };
   }
 
+  let curQ = 0;
+
   async function begin(resumed = false) {
     if (!resumed) { info = await api(A('')); questions = info.questions; answers = info.answers; }
     examActive = true;
+    curQ = 0;
     arm();
     openWs();
     clearInterval(syncInt); syncInt = setInterval(refreshState, 20000);
@@ -144,25 +147,57 @@
     startTimer();
   }
 
+  function answered(q) { const v = answers[q.id]; return v !== undefined && v !== ''; }
+
+  function goto(i) {
+    curQ = Math.max(0, Math.min(questions.length - 1, i));
+    renderExam();
+    root.scrollTo(0, 0); window.scrollTo(0, 0);
+  }
+
   function renderExam() {
     const total = questions.length;
+    const q = questions[curQ];
+    const dots = questions.map((qq, i) => `<button data-jump="${i}" title="Question ${i + 1}${answered(qq) ? ' (answered)' : ''}"
+      style="width:10px;height:10px;padding:0;border-radius:50%;border:1px solid var(--line);background:${i === curQ ? 'var(--brand)' : answered(qq) ? 'var(--brand-c)' : 'transparent'};${i === curQ ? 'border-color:var(--brand)' : ''}"></button>`).join('');
     root.innerHTML = `
       <div class="bar"><b class="grow" style="flex:1">${esc(info.title)}</b><span id="strikes" class="small"></span><span id="timer" class="badge b-gray" style="display:none"></span></div>
-      <div class="wrap" id="qs">${questions.map((q, i) => qHtml(q, i)).join('')}
-        <div class="row" style="margin:20px 0"><span class="grow mute small" id="prog"></span><button class="primary" id="submit" style="padding:12px 28px">Submit test</button></div></div>`;
+      <div class="wrap" id="qs">
+        <div class="row" style="justify-content:center;gap:6px;margin:12px 0">${dots}</div>
+        ${qHtml(q, curQ)}
+        <div class="row" style="margin:20px 0">
+          <button id="prev" ${curQ === 0 ? 'disabled' : ''}>← Previous</button>
+          <span class="grow mute small" id="prog" style="text-align:center"></span>
+          ${curQ < total - 1 ? '<button class="primary" id="next">Next →</button>' : '<button class="primary" id="submit" style="padding:12px 28px">Submit test</button>'}
+        </div>
+      </div>`;
     root.querySelectorAll('[data-c]').forEach((el) => el.onclick = () => {
       const [qid, k] = el.dataset.c.split('|'); answers[qid] = +k;
       el.parentElement.querySelectorAll('.choice').forEach((c) => c.classList.remove('sel')); el.classList.add('sel');
       scheduleSave();
+      renderDotsOnly();
     });
     root.querySelectorAll('[data-s]').forEach((el) => {
-      el.oninput = () => { answers[el.dataset.s] = el.value; scheduleSave(); };
+      el.oninput = () => { answers[el.dataset.s] = el.value; scheduleSave(); renderDotsOnly(); };
       el.onpaste = (e) => e.preventDefault();
     });
-    document.getElementById('submit').onclick = async () => {
-      const left = questions.filter((q) => answers[q.id] === undefined || answers[q.id] === '').length;
-  const ok = await confirmDlg({ title: left ? `${left} question(s) unanswered` : 'Submit your test?', body: left ? 'You can still submit, or go back and finish.' : '', okText: 'Submit', danger: !!left }); if (ok) submit();
+    root.querySelectorAll('[data-jump]').forEach((el) => el.onclick = () => goto(+el.dataset.jump));
+    if (document.getElementById('prev')) document.getElementById('prev').onclick = () => goto(curQ - 1);
+    if (document.getElementById('next')) document.getElementById('next').onclick = () => goto(curQ + 1);
+    if (document.getElementById('submit')) document.getElementById('submit').onclick = async () => {
+      const left = questions.filter((qq) => !answered(qq)).length;
+      const ok = await confirmDlg({ title: left ? `${left} question(s) unanswered` : 'Submit your test?', body: left ? 'You can still submit, or go back and finish.' : '', okText: 'Submit', danger: !!left });
+      if (ok) submit();
     };
+    updateHud();
+  }
+
+  // Cheap refresh after an answer: update the dot colours and the "answered" count without rebuilding the question.
+  function renderDotsOnly() {
+    root.querySelectorAll('[data-jump]').forEach((el) => {
+      const i = +el.dataset.jump;
+      el.style.background = i === curQ ? 'var(--brand)' : answered(questions[i]) ? 'var(--brand-c)' : 'transparent';
+    });
     updateHud();
   }
 
