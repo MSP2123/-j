@@ -155,33 +155,46 @@
     root.scrollTo(0, 0); window.scrollTo(0, 0);
   }
 
+  function sideRows() {
+    return questions.map((qq, i) => `<div class="qrow ${i === curQ ? 'cur' : ''} ${answered(qq) ? 'answered' : ''}" data-jump="${i}">
+      <span class="dot2">${answered(qq) ? '✓' : i + 1}</span><span>Question ${i + 1}</span>
+      <span class="pts">${qq.points} pt${qq.points > 1 ? 's' : ''}</span></div>`).join('');
+  }
+
   function renderExam() {
     const total = questions.length;
     const q = questions[curQ];
-    const dots = questions.map((qq, i) => `<button data-jump="${i}" title="Question ${i + 1}${answered(qq) ? ' (answered)' : ''}"
-      style="width:10px;height:10px;padding:0;border-radius:50%;border:1px solid var(--line);background:${i === curQ ? 'var(--brand)' : answered(qq) ? 'var(--brand-c)' : 'transparent'};${i === curQ ? 'border-color:var(--brand)' : ''}"></button>`).join('');
+    const ansCount = questions.filter(answered).length;
     root.innerHTML = `
-      <div class="bar"><b class="grow" style="flex:1">${esc(info.title)}</b><span id="strikes" class="small"></span><span id="timer" class="badge b-gray" style="display:none"></span></div>
-      <div class="wrap" id="qs">
-        <div class="row" style="justify-content:center;gap:6px;margin:12px 0">${dots}</div>
-        ${qHtml(q, curQ)}
-        <div class="row" style="margin:20px 0">
-          <button id="prev" ${curQ === 0 ? 'disabled' : ''}>← Previous</button>
-          <span class="grow mute small" id="prog" style="text-align:center"></span>
-          ${curQ < total - 1 ? '<button class="primary" id="next">Next →</button>' : '<button class="primary" id="submit" style="padding:12px 28px">Submit test</button>'}
+      <div class="bar">
+        <b class="grow" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(info.title)}</b>
+        <span id="strikes" class="small"></span>
+        <span id="timer" class="badge b-gray" style="display:none"></span>
+        <button class="side-toggle" id="sideToggle">☰ ${ansCount}/${total}</button>
+      </div>
+      <div class="exam-layout">
+        <div class="exam-main" id="qs">
+          ${qHtml(q, curQ)}
+          <div class="row" style="margin:20px 0">
+            <button id="prev" ${curQ === 0 ? 'disabled' : ''}>← Previous</button>
+            <span class="grow mute small" id="prog" style="text-align:center"></span>
+            ${curQ < total - 1 ? '<button class="primary" id="next">Next →</button>' : '<button class="primary" id="submit" style="padding:12px 28px">Submit test</button>'}
+          </div>
         </div>
+        <div class="side-backdrop" id="sideBack"></div>
+        <div class="exam-side" id="side"><h3>Questions</h3>${sideRows()}</div>
       </div>`;
     root.querySelectorAll('[data-c]').forEach((el) => el.onclick = () => {
       const [qid, k] = el.dataset.c.split('|'); answers[qid] = +k;
       el.parentElement.querySelectorAll('.choice').forEach((c) => c.classList.remove('sel')); el.classList.add('sel');
       scheduleSave();
-      renderDotsOnly();
+      refreshSide();
     });
     root.querySelectorAll('[data-s]').forEach((el) => {
-      el.oninput = () => { answers[el.dataset.s] = el.value; scheduleSave(); renderDotsOnly(); };
+      el.oninput = () => { answers[el.dataset.s] = el.value; scheduleSave(); refreshSide(); };
       el.onpaste = (e) => e.preventDefault();
     });
-    root.querySelectorAll('[data-jump]').forEach((el) => el.onclick = () => goto(+el.dataset.jump));
+    root.querySelectorAll('[data-jump]').forEach((el) => el.onclick = () => { goto(+el.dataset.jump); closeSide(); });
     if (document.getElementById('prev')) document.getElementById('prev').onclick = () => goto(curQ - 1);
     if (document.getElementById('next')) document.getElementById('next').onclick = () => goto(curQ + 1);
     if (document.getElementById('submit')) document.getElementById('submit').onclick = async () => {
@@ -189,15 +202,23 @@
       const ok = await confirmDlg({ title: left ? `${left} question(s) unanswered` : 'Submit your test?', body: left ? 'You can still submit, or go back and finish.' : '', okText: 'Submit', danger: !!left });
       if (ok) submit();
     };
+    document.getElementById('sideToggle').onclick = () => { document.getElementById('side').classList.add('open'); document.getElementById('sideBack').classList.add('open'); };
+    document.getElementById('sideBack').onclick = closeSide;
     updateHud();
   }
 
-  // Cheap refresh after an answer: update the dot colours and the "answered" count without rebuilding the question.
-  function renderDotsOnly() {
-    root.querySelectorAll('[data-jump]').forEach((el) => {
-      const i = +el.dataset.jump;
-      el.style.background = i === curQ ? 'var(--brand)' : answered(questions[i]) ? 'var(--brand-c)' : 'transparent';
-    });
+  function closeSide() {
+    document.getElementById('side')?.classList.remove('open');
+    document.getElementById('sideBack')?.classList.remove('open');
+  }
+
+  // Cheap refresh after an answer: update the side list and the toggle count without rebuilding the question.
+  function refreshSide() {
+    const side = document.getElementById('side');
+    if (side) side.innerHTML = '<h3>Questions</h3>' + sideRows();
+    root.querySelectorAll('[data-jump]').forEach((el) => el.onclick = () => { goto(+el.dataset.jump); closeSide(); });
+    const t = document.getElementById('sideToggle');
+    if (t) t.textContent = `☰ ${questions.filter(answered).length}/${questions.length}`;
     updateHud();
   }
 
