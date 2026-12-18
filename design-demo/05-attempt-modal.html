@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student detail — TestLock</title><link rel="stylesheet" href="styles.css">
+<style>body{background:#0009}</style></head>
+<body>
+<div class="overlay" style="position:static;min-height:100vh">
+  <div class="modal">
+    <div class="row"><h2 class="grow" style="margin:0">Bob</h2>
+      <button>Reset strikes</button><button class="danger">Force submit</button><button id="x">Close</button></div>
+    <p class="mute small">Joined 9:10:01 AM · <b style="color:var(--bad)">2 violations so far</b></p>
+    <h3>Violation timeline (2)</h3>
+    <table>
+      <tr><td class="small mute">9:11:30 AM</td><td>tried to COPY</td><td><span class="badge b-off">strike</span></td></tr>
+      <tr><td class="small mute">9:14:02 AM</td><td>switched tab / minimised</td><td><span class="badge b-off">strike</span></td></tr>
+    </table>
+  </div>
+</div>
+<script>document.getElementById('x').onclick=()=>history.back();</script>
+<p style="text-align:center"><a href="index.html">← back to index</a></p>
+</body></html>

@@ -4,6 +4,24 @@
   const CODE = location.pathname.split('/').filter(Boolean)[1]?.toUpperCase() || '';
   const KEY = 'testlock:' + CODE;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function confirmDlg({ title = 'Are you sure?', body = '', okText = 'Confirm', danger = false } = {}) {
+    return new Promise((resolve) => {
+      const el = document.createElement('div');
+      el.className = 'overlay';
+      el.innerHTML = `<div class="modal" style="max-width:420px">
+        <h3 style="margin-top:0">${esc(title)}</h3>
+        ${body ? `<p class="mute">${esc(body)}</p>` : ''}
+        <div class="row" style="justify-content:flex-end;margin-top:18px">
+          <button id="c-no">Cancel</button>
+          <button class="${danger ? 'danger solid' : 'primary'}" id="c-yes">${esc(okText)}</button>
+        </div></div>`;
+      const done = (v) => { el.remove(); resolve(v); };
+      el.querySelector('#c-no').onclick = () => done(false);
+      el.querySelector('#c-yes').onclick = () => done(true);
+      el.onclick = (e) => { if (e.target === el) done(false); };
+      document.body.appendChild(el);
+    });
+  }
   const canFullscreen = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
   /* Anti-tamper: an extension can overwrite document.hidden, hasFocus(), fullscreenElement, screen.width and
      addEventListener in the page. A hidden same-origin iframe gets its own untouched copies of those APIs, so we
@@ -141,9 +159,9 @@
       el.oninput = () => { answers[el.dataset.s] = el.value; scheduleSave(); };
       el.onpaste = (e) => e.preventDefault();
     });
-    document.getElementById('submit').onclick = () => {
+    document.getElementById('submit').onclick = async () => {
       const left = questions.filter((q) => answers[q.id] === undefined || answers[q.id] === '').length;
-      if (confirm(left ? `${left} question(s) unanswered. Submit anyway?` : 'Submit your test?')) submit();
+  const ok = await confirmDlg({ title: left ? `${left} question(s) unanswered` : 'Submit your test?', body: left ? 'You can still submit, or go back and finish.' : '', okText: 'Submit', danger: !!left }); if (ok) submit();
     };
     updateHud();
   }

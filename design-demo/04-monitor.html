@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live monitor — TestLock</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<header class="top"><h1><a href="#">🔒 TestLock</a></h1><span class="mute small">Ms. Carter</span><button>Sign out</button></header>
+<main>
+  <div class="row" style="margin-bottom:12px"><a href="02-dashboard.html">← Back</a><span class="grow"></span>
+    <button>📣 Message class</button><button>⏱ +5 min</button><button class="danger solid">■ End test for everyone</button></div>
+  <div class="card"><div class="row" style="gap:24px;align-items:flex-start">
+    <div><div class="qrbox"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff"/><text x="50" y="54" text-anchor="middle" font-size="10">QR CODE</text></svg></div>
+      <button style="margin-top:8px;width:200px">⛶ Show QR full screen</button></div>
+    <div class="grow"><h2 style="margin-bottom:4px">Chapter 4 quiz</h2>
+      <span class="badge b-ok">● LIVE</span><span class="mute small"> 3 questions · no time limit · auto-submit at 3 strikes</span>
+      <div style="margin-top:14px"><span class="mute small">Join code</span><div class="code">PL95X5</div>
+        <div class="small">Or open: <a href="#">https://testlock.../s/PL95X5</a> <button class="small" style="padding:2px 8px">Copy link</button></div></div>
+      <div class="row" style="margin-top:14px;gap:24px"><div><b>3</b><div class="mute small">joined</div></div>
+        <div><b>1</b><div class="mute small">submitted</div></div><div><b style="color:var(--bad)">1</b><div class="mute small">with violations</div></div></div>
+    </div></div></div>
+  <div class="card"><h3>Students</h3>
+    <table><tr><th>Name</th><th>Status</th><th>Strikes</th><th>Answered</th><th>Last event</th><th>Score</th></tr>
+      <tr class="click"><td><b>Alice</b></td><td><span class="badge b-ok">online</span></td><td class="strikes">0</td><td>2/3</td><td class="small mute">—</td><td>—</td></tr>
+      <tr class="click"><td><b>Bob</b></td><td><span class="badge b-off">offline</span></td><td class="strikes hot">2/3</td><td>1/3</td><td class="small mute">switched tab · 9:14:02 AM</td><td>—</td></tr>
+      <tr class="click"><td><b>Cara</b></td><td><span class="badge b-done">submitted</span></td><td class="strikes">0</td><td>3/3</td><td class="small mute">—</td><td><b>4/4</b></td></tr>
+    </table>
+    <p class="small mute" style="margin-bottom:0">Click a student to see their full violation timeline and answers.</p></div>
+  <div class="card"><h3>Results overview</h3><p class="mute small">Class average: <b>83%</b> across 1 submission(s). Share of students answering each question correctly:</p>
+    <table>
+      <tr><td class="small mute">Q1</td><td>What is 2 + 2?</td><td style="width:140px"><div style="background:#eceef4;border-radius:6px;height:10px"><div style="width:100%;background:var(--ok);height:10px;border-radius:6px"></div></div></td><td><b>100%</b></td></tr>
+      <tr><td class="small mute">Q2</td><td>Capital of France?</td><td style="width:140px"><div style="background:#eceef4;border-radius:6px;height:10px"><div style="width:60%;background:var(--warn);height:10px;border-radius:6px"></div></div></td><td><b>60%</b></td></tr>
+    </table></div>
+  <div class="card"><h3>Live alerts</h3><div class="feed">
+    <div><b>9:14:02 AM</b> <span style="color:var(--bad)">Bob switched tab / minimised</span> · strike 2</div>
+    <div><b>9:12:40 AM</b> Cara submitted (4/4)</div>
+    <div><b>9:10:01 AM</b> Bob joined</div>
+  </div></div>
+</main>
+<p style="text-align:center"><a href="index.html">← back to index</a></p>
+</body></html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Edit test — TestLock</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<header class="top"><h1><a href="#">🔒 TestLock</a></h1><span class="mute small">Ms. Carter</span><button>Sign out</button></header>
+<main>
+  <div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0">Edit test</h2>
+    <a class="btn" href="02-dashboard.html">Cancel</a><button class="danger">Delete</button><button class="primary">Save</button></div>
+  <div class="card">
+    <label class="f" style="margin-top:0">Title</label><input value="Chapter 4 quiz">
+    <div class="grid2">
+      <div><label class="f">Time limit (minutes, 0 = none)</label><input type="number" value="0"></div>
+      <div><label class="f">Auto-submit after N violations (0 = warn only)</label><input type="number" value="3"></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label><input type="checkbox"> Shuffle question order per student</label>
+      <label><input type="checkbox" checked> Show score to student after submitting</label>
+    </div>
+  </div>
+  <div class="qcard"><div class="row"><b>Q1</b><span class="badge b-gray">Multiple choice</span><span class="grow"></span>
+    <span class="small mute">Points</span><input style="width:70px" type="number" value="2">
+    <button disabled>↑</button><button>↓</button><button class="danger">Delete</button></div>
+    <label class="f">Question</label><textarea rows="2">What is 2 + 2?</textarea>
+    <div class="opt"><input type="radio" name="c0"><input type="text" value="3"><button>✕</button></div>
+    <div class="opt"><input type="radio" name="c0" checked><input type="text" value="4"><button>✕</button></div>
+    <div class="opt"><input type="radio" name="c0"><input type="text" value="5"><button>✕</button></div>
+    <button>+ option</button><div class="small mute">Select the radio button next to the correct option.</div>
+  </div>
+  <div class="qcard"><div class="row"><b>Q2</b><span class="badge b-gray">Short answer</span><span class="grow"></span>
+    <span class="small mute">Points</span><input style="width:70px" type="number" value="1">
+    <button>↑</button><button disabled>↓</button><button class="danger">Delete</button></div>
+    <label class="f">Question</label><textarea rows="2">Capital of France?</textarea>
+    <label class="f">Accepted answers (one per line, case-insensitive)</label><textarea rows="3">Paris</textarea>
+  </div>
+  <div class="row"><button>+ Multiple choice</button><button>+ True / False</button><button>+ Short answer</button></div>
+</main>
+<p style="text-align:center"><a href="index.html">← back to index</a></p>
+</body></html>

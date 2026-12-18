@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dialogs — TestLock</title><link rel="stylesheet" href="styles.css"></head>
+<body><div id="toasts" class="toasts"></div>
+<header class="top"><h1><a href="#">🔒 TestLock</a></h1></header>
+<main>
+  <div class="card"><h2>Custom dialogs (replace Chrome's confirm/prompt popups)</h2>
+    <p class="mute">Every native <code>confirm()</code>/<code>prompt()</code> in the app was swapped for these. They're plain HTML/CSS in <code>index.html</code> and <code>app.js</code> — style the <code>.overlay</code> / <code>.modal</code> rules in <code>styles.css</code> to redesign them everywhere at once.</p>
+    <div class="row" style="margin-top:16px">
+      <button data-demo-confirm='{"title":"Delete this test?","body":"Past session results are kept.","okText":"Delete","danger":true}'>Try: delete confirm</button>
+      <button data-demo-confirm='{"title":"End the test now?","body":"All in-progress attempts will be submitted and graded.","okText":"End test","danger":true}'>Try: end session confirm</button>
+      <button data-demo-prompt='{"title":"Message the whole class","placeholder":"e.g. 5 minutes left!","okText":"Send","multiline":true}'>Try: announce prompt</button>
+      <button data-demo-toast="Bob joined" data-demo-toast-cls="info">Try: info toast</button>
+      <button data-demo-toast="⚠️ Bob tried to PASTE (strike 1)">Try: alert toast</button>
+    </div>
+  </div>
+</main>
+<script src="demo.js"></script>
+<p style="text-align:center"><a href="index.html">← back to index</a></p>
+</body></html>

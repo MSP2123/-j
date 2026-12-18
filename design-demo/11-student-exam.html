@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Test — TestLock</title><link rel="stylesheet" href="styles.css">
+<style>
+ .wrap{max-width:720px;margin:0 auto;padding:16px}
+ .q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+ .q .t{font-weight:600;margin-bottom:10px;white-space:pre-wrap}
+ .choice{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
+ .choice.sel{border-color:var(--brand);background:#eef0ff}
+ .bar{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center;z-index:5}
+</style></head>
+<body>
+<div class="bar"><b class="grow" style="flex:1">Chapter 4 quiz</b><span class="small">Violations: <b>1/3</b></span><span class="badge b-gray">⏱ 9:42</span></div>
+<div class="wrap">
+  <div class="q"><div class="small mute">Question 1 of 3 · 2 pts</div><div class="t">What is 2 + 2?</div>
+    <div class="choice"><span>A.</span><span>3</span></div>
+    <div class="choice sel"><span>B.</span><span>4</span></div>
+    <div class="choice"><span>C.</span><span>5</span></div></div>
+  <div class="q"><div class="small mute">Question 2 of 3 · 1 pt</div><div class="t">Capital of France?</div>
+    <input type="text" placeholder="Your answer" value="Paris"></div>
+  <div class="q"><div class="small mute">Question 3 of 3 · 1 pt</div><div class="t">The sky is blue.</div>
+    <div class="choice"><span>A.</span><span>True</span></div>
+    <div class="choice"><span>B.</span><span>False</span></div></div>
+  <div class="row" style="margin:20px 0"><span class="grow mute small">2 of 3 answered</span><button class="primary" style="padding:12px 28px">Submit test</button></div>
+</div>
+<p style="text-align:center"><a href="index.html">← back to index</a></p>
+</body></html>

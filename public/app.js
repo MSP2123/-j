@@ -194,7 +194,7 @@ function bindEditor(id) {
       location.hash = '#/tests';
     } catch (e) { $('#err').textContent = e.message; }
   };
-  if ($('#del')) $('#del').onclick = async () => { if (confirm('Delete this test? Past session results are kept.')) { await api('/api/tests/' + id, 'DELETE'); location.hash = '#/tests'; } };
+  if ($('#del')) $('#del').onclick = async () => { if (await confirmDlg({ title: 'Delete this test?', body: 'Past session results are kept.', okText: 'Delete', danger: true })) { await api('/api/tests/' + id, 'DELETE'); location.hash = '#/tests'; } };
 }
 
 /* ---------- live session monitor / results ---------- */
@@ -261,13 +261,13 @@ function renderSession(first) {
     <div class="card"><h3>Live alerts</h3><div class="feed" id="feed">${feed.length ? feed.map((f) => `<div>${f}</div>`).join('') : '<span class="mute small">Nothing yet — violations will appear here instantly.</span>'}</div></div>`);
   window.scrollTo(0, scroll);
   const $ = (s) => $app.querySelector(s);
-  if ($('#end')) $('#end').onclick = async () => { if (confirm('End the test now? All in-progress attempts will be submitted and graded.')) { await api(`/api/sessions/${S.id}/end`, 'POST'); loadSession(S.id); } };
-  if ($('#announce')) $('#announce').onclick = async () => { const text = prompt('Message to show every student:'); if (text) { await api(`/api/sessions/${S.id}/announce`, 'POST', { text }); toast('Message sent', 'info'); } };
+  if ($('#end')) $('#end').onclick = async () => { if (await confirmDlg({ title: 'End the test now?', body: 'All in-progress attempts will be submitted and graded.', okText: 'End test', danger: true })) { await api(`/api/sessions/${S.id}/end`, 'POST'); loadSession(S.id); } };
+  if ($('#announce')) $('#announce').onclick = async () => { const text = await promptDlg({ title: 'Message the whole class', placeholder: 'e.g. 5 minutes left!', okText: 'Send', multiline: true }); if (text) { await api(`/api/sessions/${S.id}/announce`, 'POST', { text }); toast('Message sent', 'info'); } };
   if ($('#extend')) $('#extend').onclick = async () => { await api(`/api/sessions/${S.id}/extend`, 'POST', { minutes: 5 }); toast('Added 5 minutes for everyone', 'info'); loadSession(S.id); };
   if ($('#copy')) $('#copy').onclick = () => { navigator.clipboard.writeText(link); toast('Link copied', 'info'); };
   if ($('#present')) $('#present').onclick = () => presentQr(link);
   if ($('#csv')) $('#csv').onclick = exportCsv;
-  if ($('#delsess')) $('#delsess').onclick = async () => { if (confirm('Delete this session and all results?')) { await api('/api/sessions/' + S.id, 'DELETE'); location.hash = '#/tests'; } };
+  if ($('#delsess')) $('#delsess').onclick = async () => { if (await confirmDlg({ title: 'Delete this session?', body: 'All results will be lost.', okText: 'Delete', danger: true })) { await api('/api/sessions/' + S.id, 'DELETE'); location.hash = '#/tests'; } };
   $app.querySelectorAll('[data-att]').forEach((tr) => tr.onclick = () => attemptModal(tr.dataset.att));
 }
 
@@ -311,7 +311,7 @@ function attemptModal(attId) {
     ${a.status === 'submitted' ? `<h3 style="margin-top:16px">Answers</h3><table>${S.questions.map((q, i) => `<tr><td class="small mute">Q${i + 1}</td><td>${esc(q.text)}<div class="small">Answer: ${answerText(q)} ${ok(q) ? '<span class="ok">✓</span>' : `<span class="no">✗</span> <span class="mute">(correct: ${correctText(q)})</span>`}</div></td></tr>`).join('')}</table>` : ''}
   </div>`;
   el.querySelector('#x').onclick = () => el.remove();
-  const act = (sel, what, ask) => { const b = el.querySelector(sel); if (b) b.onclick = async () => { if (ask && !confirm(ask)) return; await api(`/api/sessions/${S.id}/attempts/${attId}/${what}`, 'POST'); el.remove(); loadSession(S.id); }; };
+  const act = (sel, what, ask) => { const b = el.querySelector(sel); if (b) b.onclick = async () => { if (ask && !(await confirmDlg({ title: ask, okText: 'Confirm' }))) return; await api(`/api/sessions/${S.id}/attempts/${attId}/${what}`, 'POST'); el.remove(); loadSession(S.id); }; };
   act('#rst', 'reset'); act('#sub', 'submit', `Submit ${a.name}'s test now?`);
   el.onclick = (e) => { if (e.target === el) el.remove(); };
   document.body.appendChild(el);
@@ -384,3 +384,48 @@ async function route() {
 }
 window.addEventListener('hashchange', route);
 route();
+
+/* ---------- custom dialogs (replace native confirm/prompt) ---------- */
+function confirmDlg({ title = 'Are you sure?', body = '', okText = 'Confirm', danger = false } = {}) {
+  return new Promise((resolve) => {
+    const el = document.createElement('div');
+    el.className = 'overlay';
+    el.innerHTML = `<div class="modal" style="max-width:420px">
+      <h3 style="margin-top:0">${esc(title)}</h3>
+      ${body ? `<p class="mute">${esc(body)}</p>` : ''}
+      <div class="row" style="justify-content:flex-end;margin-top:18px">
+        <button id="c-no">Cancel</button>
+        <button class="${danger ? 'danger solid' : 'primary'}" id="c-yes">${esc(okText)}</button>
+      </div></div>`;
+    const done = (v) => { el.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
+    const onKey = (e) => { if (e.key === 'Escape') done(false); if (e.key === 'Enter') done(true); };
+    el.querySelector('#c-no').onclick = () => done(false);
+    el.querySelector('#c-yes').onclick = () => done(true);
+    el.onclick = (e) => { if (e.target === el) done(false); };
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(el);
+    el.querySelector('#c-yes').focus();
+  });
+}
+
+function promptDlg({ title = 'Enter a value', placeholder = '', okText = 'Send', multiline = false } = {}) {
+  return new Promise((resolve) => {
+    const el = document.createElement('div');
+    el.className = 'overlay';
+    el.innerHTML = `<div class="modal" style="max-width:440px">
+      <h3 style="margin-top:0">${esc(title)}</h3>
+      ${multiline ? `<textarea id="p-in" rows="3" placeholder="${esc(placeholder)}"></textarea>` : `<input id="p-in" placeholder="${esc(placeholder)}">`}
+      <div class="row" style="justify-content:flex-end;margin-top:14px">
+        <button id="p-no">Cancel</button>
+        <button class="primary" id="p-yes">${esc(okText)}</button>
+      </div></div>`;
+    const input = el.querySelector('#p-in');
+    const done = (v) => { el.remove(); resolve(v); };
+    el.querySelector('#p-no').onclick = () => done(null);
+    el.querySelector('#p-yes').onclick = () => done(input.value.trim() || null);
+    input.onkeydown = (e) => { if (e.key === 'Enter' && !multiline) { e.preventDefault(); done(input.value.trim() || null); } if (e.key === 'Escape') done(null); };
+    el.onclick = (e) => { if (e.target === el) done(null); };
+    document.body.appendChild(el);
+    input.focus();
+  });
+}
