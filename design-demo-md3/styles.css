@@ -1,0 +1,12 @@
+/* Material 3 (Material You) tokens: primary #4146C0, surface #FCF8FF, surface-container #F6F2FA, outline #767680, error #BA1A1A. Roboto. */
+body{margin:0;font-family:Roboto,system-ui,sans-serif;color:#1C1B20;-webkit-font-smoothing:antialiased}
+a{color:#4146C0}h1,h2,h3,p{margin:0}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 24px;border-radius:20px;border:0;font:500 14px Roboto,sans-serif;letter-spacing:.1px;cursor:pointer;text-decoration:none;box-sizing:border-box;background:transparent;color:#4146C0}
+.b.f{background:#4146C0;color:#fff}.b.t{background:#E2E1F4;color:#1A1A33}.b.o{border:1px solid #767680}.b.e{background:#BA1A1A;color:#fff}.b.x{color:#BA1A1A}.b.i{padding:0;width:40px}
+.b:disabled{opacity:.38;cursor:default}
+.fl{position:relative;display:block}.fl span{position:absolute;top:-8px;left:12px;padding:0 4px;background:var(--c,#FCF8FF);font-size:12px;color:#46464F}
+.fl input,.fl textarea{width:100%;box-sizing:border-box;border:1px solid #767680;border-radius:4px;background:transparent;padding:15px 16px;font:400 16px Roboto,sans-serif;color:#1C1B20}
+.ch{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:8px;font:500 12px Roboto,sans-serif;white-space:nowrap}
+.ch.ok{background:#B7F2BD;color:#00210A}.ch.off{background:#FFDAD6;color:#410002}.ch.dn{background:#E1E0FF;color:#0A0F6B}.ch.g{background:#E4E1E9;color:#46464F}.ch.w{background:#FFE0A0;color:#3F2E00}
+table{width:100%;border-collapse:collapse}th{text-align:left;font:500 12px Roboto,sans-serif;color:#46464F;padding:12px 16px;border-bottom:1px solid #C7C5D0}
+td{padding:12px 16px;font-size:14px;border-bottom:1px solid #E4E1E9}

@@ -297,7 +297,7 @@
   };
   function toastMsg(text) {
     let t = document.getElementById('tl-toast');
-    if (!t) { t = document.createElement('div'); t.id = 'tl-toast'; t.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:200;font-size:14px'; document.body.appendChild(t); }
+    if (!t) { t = document.createElement('div'); t.id = 'tl-toast'; t.style.cssText = 'position:fixed;left:16px;bottom:16px;background:#313036;color:#F4EFF4;padding:14px 16px;border-radius:4px;z-index:200;font-size:14px;box-shadow:0 3px 8px #0004'; document.body.appendChild(t); }
     t.textContent = '🚫 ' + text + ' — teacher notified'; clearTimeout(t._t); t._t = setTimeout(() => t.remove(), 2500);
   }
 

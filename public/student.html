@@ -2,18 +2,22 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Test</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 <style>
  body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
  input[type=text],textarea{user-select:text;-webkit-user-select:text}
  .wrap{max-width:720px;margin:0 auto;padding:16px}
- .q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
- .q .t{font-weight:600;margin-bottom:10px;white-space:pre-wrap}
- .choice{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0;cursor:pointer}
- .choice.sel{border-color:var(--brand);background:#eef0ff}
- .bar{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:12px;align-items:center;z-index:5}
- .lock{position:fixed;inset:0;background:#7f1d1dee;color:#fff;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:12px}
- .lock button{font-size:18px;padding:12px 24px}
+ .q{background:transparent;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+ .q .t{font-size:22px;line-height:28px;font-weight:400;margin-bottom:12px;white-space:pre-wrap}
+ .choice{display:flex;gap:16px;align-items:center;padding:12px 16px;border:1px solid var(--line);border-radius:12px;margin:8px 0;cursor:pointer;font-size:16px}
+ .choice.sel{border-color:var(--brand);border-width:2px;background:var(--brand-c);color:var(--brand-c-ink)}
+ .bar{position:sticky;top:0;background:var(--surf);padding:0 24px;height:64px;display:flex;gap:12px;align-items:center;z-index:5}
+ .bar b{font-size:22px;font-weight:400}
+ .lock{position:fixed;inset:0;background:var(--bad-c);color:var(--bad-ink);z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:16px}
+ .lock > div:first-child{width:96px;height:96px;border-radius:48px;background:var(--bad);color:#fff;display:flex;align-items:center;justify-content:center}
+ .lock h1{font-size:32px;font-weight:400;margin:0}
+ .lock button{font-size:16px;padding:0 32px;height:48px;border-radius:24px;background:var(--bad);color:#fff;border-color:var(--bad)}
  @media print{body{display:none!important}}
 </style>
 </head><body>

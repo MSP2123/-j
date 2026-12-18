@@ -81,7 +81,7 @@ async function viewTests() {
   const [tests, sessions] = await Promise.all([api('/api/tests'), api('/api/sessions')]);
   const live = sessions.filter((s) => s.status === 'live');
   shell(`
-    ${live.length ? `<div class="card" style="border-color:#bbf7d0"><h3>🟢 Live sessions</h3>${live.map((s) => `
+    ${live.length ? `<div class="card" style="background:var(--ok-c);border-color:transparent"><h3>🟢 Live sessions</h3>${live.map((s) => `
       <div class="row" style="padding:6px 0"><span class="grow"><b>${esc(s.title)}</b> <span class="mute small">· code ${esc(s.code)} · ${s.students} student(s)</span></span>
       <a class="btn primary" href="#/session/${s.id}">Open monitor</a></div>`).join('')}</div>` : ''}
     <div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0">My tests</h2><a class="btn primary" href="#/tests/new">+ New test</a></div>
@@ -278,7 +278,7 @@ function analyticsHtml() {
   const avg = done.reduce((s, a) => s + (a.max_score ? a.score / a.max_score : 0), 0) / done.length;
   const rows = S.questions.map((q, i) => {
     const pct = Math.round(100 * done.filter((a) => okq(q, a.answers[q.id])).length / done.length);
-    return `<tr><td class="small mute">Q${i + 1}</td><td>${esc(q.text.slice(0, 70))}</td><td style="width:140px"><div style="background:#eceef4;border-radius:6px;height:10px"><div style="width:${pct}%;background:${pct < 40 ? 'var(--bad)' : pct < 70 ? 'var(--warn)' : 'var(--ok)'};height:10px;border-radius:6px"></div></div></td><td><b>${pct}%</b></td></tr>`;
+    return `<tr><td class="small mute">Q${i + 1}</td><td>${esc(q.text.slice(0, 70))}</td><td style="width:140px"><div style="background:var(--surf-max);border-radius:6px;height:10px"><div style="width:${pct}%;background:${pct < 40 ? 'var(--bad)' : pct < 70 ? 'var(--warn)' : 'var(--ok)'};height:10px;border-radius:6px"></div></div></td><td><b>${pct}%</b></td></tr>`;
   }).join('');
   return `<div class="card"><h3>Results overview</h3><p class="mute small">Class average: <b>${Math.round(avg * 100)}%</b> across ${done.length} submission(s). Share of students answering each question correctly:</p><table>${rows}</table></div>`;
 }
