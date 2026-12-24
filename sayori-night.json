@@ -11,7 +11,7 @@
     }
   ],
   "background": {
-    "url": "https://raw.githubusercontent.com/MSP2123/-j/claude/lucid-ramanujan-c4g3tv/sayori-bg.jpg",
+    "url": "https://raw.githubusercontent.com/MSP2123/-j/claude/lucid-ramanujan-c4g3tv/sayori-bg-dim.jpg",
     "blur": 0,
     "alpha": 0.6
   },
@@ -375,20 +375,20 @@
       "#F5E3E3"
     ],
     "BACKGROUND_MODIFIER_ACCENT": [
-      "rgba(228,85,143,0.24)",
-      "rgba(228,85,143,0.16)"
+      "rgba(56,96,139,0.85)",
+      "rgba(56,96,139,0.85)"
     ],
     "BACKGROUND_MODIFIER_ACTIVE": [
       "rgba(228,85,143,0.32)",
       "rgba(228,85,143,0.24)"
     ],
     "BACKGROUND_MODIFIER_SELECTED": [
-      "rgba(228,85,143,0.20)",
-      "rgba(228,85,143,0.14)"
+      "rgba(56,96,139,0.85)",
+      "rgba(56,96,139,0.85)"
     ],
     "BACKGROUND_MODIFIER_HOVER": [
-      "rgba(228,85,143,0.12)",
-      "rgba(228,85,143,0.08)"
+      "rgba(42,74,110,0.75)",
+      "rgba(42,74,110,0.75)"
     ],
     "BACKGROUND_MENTIONED": [
       "rgba(240,106,159,0.12)",
@@ -727,24 +727,24 @@
       "#F5E3E3"
     ],
     "BACKGROUND_MOD_SUBTLE": [
-      "rgba(228,85,143,0.12)",
-      "rgba(228,85,143,0.08)"
+      "rgba(42,74,110,0.75)",
+      "rgba(42,74,110,0.75)"
     ],
     "BG_MOD_SUBTLE": [
-      "rgba(228,85,143,0.12)",
-      "rgba(228,85,143,0.08)"
+      "rgba(42,74,110,0.75)",
+      "rgba(42,74,110,0.75)"
     ],
     "BACKGROUND_MOD_NORMAL": [
-      "rgba(228,85,143,0.20)",
-      "rgba(228,85,143,0.14)"
+      "rgba(56,96,139,0.85)",
+      "rgba(56,96,139,0.85)"
     ],
     "BG_MOD_STRONG": [
-      "rgba(228,85,143,0.20)",
-      "rgba(228,85,143,0.14)"
+      "rgba(56,96,139,0.85)",
+      "rgba(56,96,139,0.85)"
     ],
     "BACKGROUND_MOD_STRONG": [
-      "rgba(228,85,143,0.20)",
-      "rgba(228,85,143,0.14)"
+      "rgba(56,96,139,0.85)",
+      "rgba(56,96,139,0.85)"
     ],
     "TEXT_DEFAULT": [
       "#E6F4FF",
@@ -771,12 +771,12 @@
       "#3F6C99"
     ],
     "REDESIGN_BUTTON_SECONDARY_BACKGROUND": [
-      "#2A4A6E",
-      "#D3EAFD"
+      "#38608B",
+      "#38608B"
     ],
     "REDESIGN_BUTTON_TERTIARY_BACKGROUND": [
-      "#1C3350",
-      "#F5E3E3"
+      "#2A4A6E",
+      "#2A4A6E"
     ],
     "REDESIGN_INPUT_CONTROL_ACTIVE_BG": [
       "#223D5E",
