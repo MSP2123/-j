@@ -10,7 +10,13 @@ struct DownloadsView: View {
             List {
                 if let status { Text(status).font(.footnote).foregroundStyle(.secondary) }
                 ForEach(downloads.items) { item in
-                    Button { tap(item) } label: { row(item) }.buttonStyle(.plain)
+                    Button { tap(item) } label: {
+                        HStack(spacing: 12) {
+                            PosterImage(movie: item.movie).frame(width: 46)
+                            row(item)
+                        }
+                    }
+                    .buttonStyle(.plain)
                 }
                 .onDelete { offsets in
                     offsets.map { downloads.items[$0].id }.forEach(downloads.remove)

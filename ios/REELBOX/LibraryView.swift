@@ -32,7 +32,13 @@ struct LibraryView: View {
             .navigationTitle("REELBOX")
             .navigationDestination(for: Movie.self) { DetailView(movie: $0) }
             .searchable(text: $query, prompt: "Search HDRezka")
-            .onSubmit(of: .search) { run { results = try await API.discover(query: query) } }
+            .onSubmit(of: .search) {
+                run {
+                    let found = try await API.discover(query: query)
+                    Posters.prefetch(found)
+                    results = found
+                }
+            }
             .onChange(of: query) { results = nil }
             .refreshable { await perform { try await library.sync() } }
         }
@@ -55,14 +61,7 @@ struct PosterCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            AsyncImage(url: movie.posterURL) { image in
-                image.resizable().scaledToFill()
-            } placeholder: {
-                Color.gray.opacity(0.25)
-            }
-            .frame(minWidth: 0, maxWidth: .infinity)
-            .aspectRatio(2 / 3, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            PosterImage(movie: movie)
             Text(movie.title).font(.caption).lineLimit(2)
         }
     }

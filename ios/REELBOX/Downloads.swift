@@ -73,6 +73,7 @@ final class Downloads: NSObject, ObservableObject, URLSessionDownloadDelegate {
         let season = link.options.season, episode = link.options.episode
         let id = Download.key(movie, season: season, episode: episode)
         remove(id)
+        Posters.prefetch([movie])
         items.insert(Download(id: id, movie: movie, season: season, episode: episode, quality: link.quality), at: 0)
         run(session.downloadTask(with: link.url), for: id)
         save()
