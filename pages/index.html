@@ -37,6 +37,7 @@
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
     }
   </style>
+  <style>#video-el:not([src]) { display: none; }</style>
 </head>
 <body class="bg-[#080808] text-white min-h-screen flex flex-col">
 
@@ -747,6 +748,7 @@
         document.getElementById("player-modal").classList.remove("hidden");
 
         const video = document.getElementById("video-el");
+        video.poster = m.poster || ""; // shown until the first frame is ready
         const saved = state.progress[m.id];
         if (saved?.time && video.src) video.currentTime = saved.time;
         if (!video.getAttribute("src") && /^https:\/\/(rzk\.sh|rezka\.fi)\//.test(m.sourceUrl || "")) {
