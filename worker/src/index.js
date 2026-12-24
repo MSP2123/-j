@@ -4,7 +4,7 @@ var RATE_LIMIT_WINDOW_MS = 6e4;
 var RATE_LIMIT_MAX_REQUESTS = 30;
 var MAX_HTML_BYTES = 2 * 1024 * 1024;
 var ipRequestMap = new Map();
-var ALLOWED_PROVIDERS = ["https://rzk.sh"];
+var ALLOWED_PROVIDERS = ["https://rzk.sh", "https://rezka.fi"];
 function corsHeaders(origin) {
   const allowOrigin = ALLOWED_ORIGINS.includes("*") || ALLOWED_ORIGINS.includes(origin) ? origin || "*" : ALLOWED_ORIGINS[0];
   return {
@@ -194,6 +194,8 @@ function decodeRezkaStreams(encoded) {
       const m = part.match(/^\[([^\]]+)\](.+)$/);
       if (!m) continue;
       const [, quality, urls] = m;
+      // Premium-only qualities play a short promo clip on free accounts.
+      if (quality.includes("pjs-prem")) continue;
       const [hlsOrFirst, mp4Fallback] = urls.split(" or ").map((u) => u.trim());
       qualities[quality] = mp4Fallback || hlsOrFirst;
     }
@@ -541,7 +543,9 @@ export default {
           form.set("episode", String(episode));
         }
 
-        const cdnRes = await fetch(`${baseUrl}/ajax/get_cdn_series/?t=${Date.now()}`, {
+        // A film's page usually carries its own stream list; only ask for it when it does not.
+        const embedded = !isSeries && html.match(/"streams"\s*:\s*("(?:[^"\\]|\\.)+")/)?.[1];
+        const cdnRes = embedded ? Response.json({ success: true, url: JSON.parse(embedded) }) : await fetch(`${baseUrl}/ajax/get_cdn_series/?t=${Date.now()}`, {
           method: "POST",
           redirect: "manual",
           headers: {

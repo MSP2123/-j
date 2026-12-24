@@ -565,14 +565,15 @@
           const res = await fetch(`${state.workerUrl}/api/discover`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ domain: state.session?.domain || "https://rzk.sh", ...state.creds, query })
+            body: JSON.stringify({ ...state.creds, query })
           });
           const data = await res.json();
           if (!res.ok || !data.ok || !Array.isArray(data.items)) throw new Error(data.error || "Search failed");
           const known = new Set(state.movies.map((m) => m.id));
-          const added = data.items.filter((m) => !known.has(m.id)).map((m) => ({ ...m, order: 1e6 + m.order }));
-          for (const item of added) await idbPut("movies", item);
-          state.movies.push(...added);
+          // Replace saved copies too: the same title may have come from another mirror.
+          const found = data.items.map((m) => ({ ...m, order: known.has(m.id) ? state.movies.find((x) => x.id === m.id).order : 1e6 + m.order }));
+          for (const item of found) await idbPut("movies", item);
+          state.movies = [...state.movies.filter((m) => !found.some((f) => f.id === m.id)), ...found];
           state.remoteSearch = { q: query.toLowerCase(), ids: data.items.map((m) => m.id) };
           if (state.route === "search") render();
         } catch (err) {
@@ -599,7 +600,7 @@
               <form id="rzka-login-form" class="flex flex-col gap-3">
                 <div>
                   <label class="block text-xs text-neutral-300 mb-1">Provider Domain</label>
-                  <input id="rzka-domain" type="url" value="${escapeHtml(state.session?.domain || "https://rzk.sh")}" required
+                  <input id="rzka-domain" type="url" value="${escapeHtml(state.session?.domain || "https://rezka.fi")}" required
                     class="w-full bg-[#080808] border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#E50914]" />
                 </div>
 
@@ -734,7 +735,7 @@
         const video = document.getElementById("video-el");
         const saved = state.progress[m.id];
         if (saved?.time && video.src) video.currentTime = saved.time;
-        if (!video.getAttribute("src") && m.sourceUrl?.startsWith("https://rzk.sh/")) {
+        if (!video.getAttribute("src") && /^https:\/\/(rzk\.sh|rezka\.fi)\//.test(m.sourceUrl || "")) {
           loadRezkaStream(m).catch((err) => showToast(err.message || "Stream load failed"));
         }
       }
@@ -750,9 +751,9 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            domain: state.session?.domain || "https://rzk.sh",
             sourceUrl: movie.sourceUrl,
             ...state.creds,
+            domain: new URL(movie.sourceUrl).origin,
           }),
         });
         const data = await res.json();
@@ -845,6 +846,7 @@
               const data = await res.json();
               if (!res.ok || !data.ok) throw new Error(data.error || "Connection failed.");
               state.creds = {
+                domain: data.domain,
                 username: document.getElementById("rzka-username").value.trim(),
                 password: document.getElementById("rzka-password").value,
                 accessKey: document.getElementById("rzka-access-key").value.trim()
@@ -885,7 +887,7 @@
               });
               const data = await res.json();
               if (!res.ok || !data.ok || !Array.isArray(data.items)) throw new Error(data.error || "Sync failed");
-              state.creds = { username: creds.username, password: creds.password, accessKey: creds.accessKey };
+              state.creds = { domain: creds.domain, username: creds.username, password: creds.password, accessKey: creds.accessKey };
               const others = state.movies.filter((m) => !m.id.startsWith("rzka-"));
               await idbClear("movies");
               for (const item of [...others, ...data.items]) await idbPut("movies", item);
