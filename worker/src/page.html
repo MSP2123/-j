@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REELBOX</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #080808; color: #fff; font-family: system-ui, -apple-system, sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-6">
+  <section id="hdrezka-auth-card" class="w-full max-w-md bg-[#151515] border border-neutral-800 rounded-xl p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-xl font-bold tracking-tight">REELBOX <span class="text-[#E50914]">HDRezka</span></h2>
+      <span id="rzka-status-badge" class="text-xs px-2.5 py-1 rounded-full bg-neutral-800 text-neutral-400">Disconnected</span>
+    </div>
+
+    <p class="text-xs text-neutral-400 mb-4">
+      Credentials are sent directly to your Cloudflare Worker backend and are never saved in your browser or sent to the metadata parser.
+    </p>
+
+    <form id="rzka-login-form" class="flex flex-col gap-3">
+      <div>
+        <label for="rzka-domain" class="block text-xs text-neutral-300 mb-1">Provider Domain</label>
+        <input id="rzka-domain" type="url" value="https://rzk.sh" required
+          class="w-full bg-[#080808] border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#E50914]" />
+      </div>
+
+      <div>
+        <label for="rzka-username" class="block text-xs text-neutral-300 mb-1">Username or Email</label>
+        <input id="rzka-username" type="text" placeholder="Enter your username" autocomplete="username" required
+          class="w-full bg-[#080808] border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#E50914]" />
+      </div>
+
+      <div>
+        <label for="rzka-password" class="block text-xs text-neutral-300 mb-1">Password</label>
+        <input id="rzka-password" type="password" placeholder="Enter your password" autocomplete="current-password" required
+          class="w-full bg-[#080808] border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#E50914]" />
+      </div>
+
+      <div>
+        <label for="rzka-key" class="block text-xs text-neutral-300 mb-1">Access Key</label>
+        <input id="rzka-key" type="password" autocomplete="off" required
+          class="w-full bg-[#080808] border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#E50914]" />
+      </div>
+
+      <div id="rzka-error" class="hidden text-xs text-red-400 bg-red-950/60 border border-red-900 rounded-lg p-2.5"></div>
+
+      <div class="flex gap-2 mt-1">
+        <button id="rzka-submit-btn" type="submit"
+          class="flex-1 bg-[#E50914] hover:bg-red-700 text-white text-sm font-semibold rounded-lg py-2.5 transition">
+          Connect Account
+        </button>
+        <button id="rzka-logout-btn" type="button"
+          class="hidden bg-neutral-800 hover:bg-neutral-700 text-white text-sm font-semibold rounded-lg px-4 py-2.5 transition">
+          Disconnect
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <script>
+    (() => {
+      const WORKER_URL = "https://reelbox-metadata-parser.marksmurfik-d59.workers.dev";
+      const form = document.getElementById("rzka-login-form");
+      const badge = document.getElementById("rzka-status-badge");
+      const errorEl = document.getElementById("rzka-error");
+      const submitBtn = document.getElementById("rzka-submit-btn");
+      const logoutBtn = document.getElementById("rzka-logout-btn");
+      const domainInput = document.getElementById("rzka-domain");
+      const userInput = document.getElementById("rzka-username");
+      const passInput = document.getElementById("rzka-password");
+
+      function setConnected(username, domain) {
+        badge.textContent = `Connected (${username})`;
+        badge.className = "text-xs px-2.5 py-1 rounded-full bg-green-950 text-green-400";
+        logoutBtn.classList.remove("hidden");
+        submitBtn.classList.add("hidden");
+        domainInput.value = domain;
+        passInput.value = "";
+        localStorage.setItem("reelbox_rzka_session", JSON.stringify({ username, domain }));
+      }
+
+      function setDisconnected() {
+        badge.textContent = "Disconnected";
+        badge.className = "text-xs px-2.5 py-1 rounded-full bg-neutral-800 text-neutral-400";
+        logoutBtn.classList.add("hidden");
+        submitBtn.classList.remove("hidden");
+        localStorage.removeItem("reelbox_rzka_session");
+      }
+
+      try {
+        const saved = JSON.parse(localStorage.getItem("reelbox_rzka_session") || "null");
+        if (saved?.username && saved?.domain) setConnected(saved.username, saved.domain);
+      } catch {}
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errorEl.classList.add("hidden");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Connecting...";
+
+        try {
+          const res = await fetch(`${WORKER_URL}/api/auth/login`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              domain: domainInput.value.trim(),
+              username: userInput.value.trim(),
+              password: passInput.value,
+              accessKey: document.getElementById("rzka-key").value.trim(),
+            }),
+          });
+
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            throw new Error(data.error || "Connection failed.");
+          }
+
+          setConnected(data.username, data.domain);
+        } catch (err) {
+          errorEl.textContent = err.message || "Network error contacting Worker.";
+          errorEl.classList.remove("hidden");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Connect Account";
+        }
+      });
+
+      logoutBtn.addEventListener("click", async () => {
+        await fetch(`${WORKER_URL}/api/auth/logout`, { method: "POST" }).catch(() => {});
+        setDisconnected();
+      });
+    })();
+  </script>
+</body>
+</html>
+
