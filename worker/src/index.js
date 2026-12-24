@@ -467,9 +467,14 @@ export default {
               "X-Requested-With": "XMLHttpRequest",
               Referer: `${baseUrl}/`,
               Origin: baseUrl,
+              "User-Agent": "REELBOX-Personal-Client/1.0",
             },
             body: loginForm.toString(),
           });
+          const loginData = await loginRes.json().catch(() => null);
+          if (loginData?.success !== true) {
+            return jsonResponse({ ok: false, error: "HDRezka login failed. Check your username and password." }, 502, origin);
+          }
           for (const line of loginRes.headers.getSetCookie?.() || []) {
             const pair = line.split(";")[0];
             const eq = pair.indexOf("=");
@@ -490,9 +495,15 @@ export default {
         if (!pageRes.ok) {
           return jsonResponse({ ok: false, error: `Page returned HTTP ${pageRes.status}` }, 502, origin);
         }
-        const { postId, translatorId, isSeries } = parsePagePlayerInfo(await pageRes.text());
+        const html = await pageRes.text();
+        const { postId, translatorId, isSeries } = parsePagePlayerInfo(html);
         if (!postId) {
-          return jsonResponse({ ok: false, error: "Could not find player ID on page." }, 502, origin);
+          const title = decodeHtmlEntities((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "none");
+          return jsonResponse(
+            { ok: false, error: `Could not find player ID on page (page title: ${title.slice(0, 80)}).` },
+            502,
+            origin
+          );
         }
 
         const form = new URLSearchParams({

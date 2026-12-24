@@ -240,7 +240,7 @@
         demoMode: true,
         workerUrl: WORKER_URL_DEFAULT,
         session: null,
-        accessKey: "", // kept in memory only
+        creds: null, // username, password, accessKey: kept in memory only
         currentMovieId: null
       };
 
@@ -708,19 +708,23 @@
       }
 
       async function loadRezkaStream(movie) {
-        if (!state.accessKey) state.accessKey = (window.prompt("REELBOX access key") || "").trim();
-        if (!state.accessKey) throw new Error("Access key is required to play this title.");
+        if (!state.creds) {
+          document.getElementById("player-modal").classList.add("hidden");
+          state.route = "account";
+          render();
+          throw new Error("Enter your password and access key, press Sync, then play again.");
+        }
         const res = await fetch(`${state.workerUrl}/api/stream`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             domain: state.session?.domain || "https://rzk.sh",
             sourceUrl: movie.sourceUrl,
-            accessKey: state.accessKey,
+            ...state.creds,
           }),
         });
         const data = await res.json();
-        if (res.status === 401) state.accessKey = "";
+        if (res.status === 401) state.creds = null;
         if (!res.ok || !data.ok) throw new Error(data.error || "Stream load failed");
 
         // The player may have been closed or switched to another title meanwhile.
@@ -806,7 +810,11 @@
               });
               const data = await res.json();
               if (!res.ok || !data.ok) throw new Error(data.error || "Connection failed.");
-              state.accessKey = document.getElementById("rzka-access-key").value.trim();
+              state.creds = {
+                username: document.getElementById("rzka-username").value.trim(),
+                password: document.getElementById("rzka-password").value,
+                accessKey: document.getElementById("rzka-access-key").value.trim()
+              };
               state.session = { username: data.username, domain: data.domain };
               localStorage.setItem("reelbox_rzka_session", JSON.stringify(state.session));
               updateNavDot();
@@ -843,7 +851,7 @@
               });
               const data = await res.json();
               if (!res.ok || !data.ok || !Array.isArray(data.items)) throw new Error(data.error || "Sync failed");
-              state.accessKey = creds.accessKey;
+              state.creds = { username: creds.username, password: creds.password, accessKey: creds.accessKey };
               const others = state.movies.filter((m) => !m.id.startsWith("rzka-"));
               await idbClear("movies");
               for (const item of [...others, ...data.items]) await idbPut("movies", item);
@@ -868,7 +876,7 @@
           if (logoutBtn) logoutBtn.onclick = async () => {
             await fetch(`${state.workerUrl}/api/auth/logout`, { method: "POST" }).catch(() => {});
             state.session = null;
-            state.accessKey = "";
+            state.creds = null;
             localStorage.removeItem("reelbox_rzka_session");
             updateNavDot();
             showToast("Disconnected");
