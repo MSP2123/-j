@@ -1,0 +1,18 @@
+# Checks that the iOS app compiles. Runs only when the app changes.
+name: ios-build
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/ios-build.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcodebuild -version
+          xcodebuild -project ios/REELBOX.xcodeproj -scheme REELBOX -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E 'error:|warning: .*swift|BUILD' | sort -u
+          exit ${PIPESTATUS[0]}
