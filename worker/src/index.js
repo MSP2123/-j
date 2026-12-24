@@ -491,9 +491,23 @@ export default {
           ...(cookieHeader ? { Cookie: cookieHeader } : {}),
         };
 
-        const pageRes = await fetch(pageUrl, { redirect: "manual", headers: commonHeaders });
+        // Same headers as /api/discover, which loads signed-in pages: no Origin or Referer on a page GET.
+        const pageRes = await fetch(pageUrl, {
+          redirect: "manual",
+          headers: {
+            "User-Agent": "REELBOX-Personal-Client/1.0",
+            Accept: "text/html,application/xhtml+xml",
+            ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+          },
+        });
         if (!pageRes.ok) {
-          return jsonResponse({ ok: false, error: `Page returned HTTP ${pageRes.status}` }, 502, origin);
+          const text = await pageRes.text();
+          const title = decodeHtmlEntities((text.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "none");
+          return jsonResponse(
+            { ok: false, error: `Page returned HTTP ${pageRes.status} for ${new URL(pageUrl).pathname} (page title: ${title.slice(0, 80)}).` },
+            502,
+            origin
+          );
         }
         const html = await pageRes.text();
         const { postId, translatorId, isSeries } = parsePagePlayerInfo(html);
