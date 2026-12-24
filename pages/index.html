@@ -110,14 +110,6 @@
         <p id="player-subtitle" class="text-xs text-neutral-400"></p>
       </div>
       <div class="flex items-center gap-2">
-        <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-xs font-medium">
-          Load Video File
-          <input id="player-file-input" type="file" accept="video/*" class="hidden" />
-        </label>
-        <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-xs font-medium">
-          Subtitles (.vtt)
-          <input id="player-sub-input" type="file" accept=".vtt" class="hidden" />
-        </label>
         <button id="player-close-btn" class="px-3 py-1.5 rounded-lg bg-[#E50914] hover:bg-red-700 text-xs font-semibold">Close</button>
       </div>
     </div>
@@ -137,7 +129,6 @@
 
     <div class="flex-1 flex flex-col items-center justify-center relative px-4">
       <video id="video-el" class="w-full max-h-[78vh] rounded-lg bg-black" controls playsinline>
-        <track id="video-track" kind="subtitles" srclang="en" label="Custom" default />
       </video>
       <div id="player-empty" class="flex flex-col items-center gap-3 text-center max-w-md">
         <div id="player-spinner" class="w-10 h-10 rounded-full border-4 border-neutral-700 border-t-[#E50914] animate-spin"></div>
@@ -773,7 +764,7 @@
         }
         select.innerHTML = voices.map((v) => `<option value="${escapeHtml(v.id)}">${escapeHtml(v.name)}</option>`).join("");
         select.value = voice || "";
-        select.classList.toggle("hidden", voices.length < 2);
+        select.classList.toggle("hidden", !voices.length);
       }
 
       function showEpisodes(movie, { seasons, season, episode }) {
@@ -1163,19 +1154,6 @@
       document.getElementById("player-close-btn").onclick = () => {
         videoEl.pause();
         document.getElementById("player-modal").classList.add("hidden");
-      };
-      document.getElementById("player-file-input").onchange = (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        videoEl.src = URL.createObjectURL(file);
-        document.getElementById("player-empty").classList.add("hidden");
-        videoEl.play().catch(() => {});
-      };
-      document.getElementById("player-sub-input").onchange = (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        document.getElementById("video-track").src = URL.createObjectURL(file);
-        showToast("Subtitles loaded");
       };
       videoEl.ontimeupdate = () => {
         if (!state.currentMovieId || !videoEl.duration) return;
