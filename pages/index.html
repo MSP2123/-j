@@ -241,7 +241,7 @@
         demoMode: true,
         workerUrl: WORKER_URL_DEFAULT,
         session: null,
-        creds: null, // username, password, accessKey: kept in memory only
+        creds: null, // provider sign-in, remembered in this browser until Disconnect
         currentMovieId: null
       };
 
@@ -319,6 +319,7 @@
         try {
           const saved = JSON.parse(localStorage.getItem("reelbox_rzka_session") || "null");
           if (saved?.username && saved?.domain) state.session = saved;
+          state.creds = JSON.parse(localStorage.getItem("reelbox_rzka_creds") || "null");
         } catch {}
 
         updateNavDot();
@@ -334,6 +335,18 @@
           }
         }
         return list;
+      }
+
+      function setCreds(creds) {
+        state.creds = creds;
+        if (!creds) {
+          localStorage.removeItem("reelbox_rzka_creds");
+          return;
+        }
+        localStorage.setItem("reelbox_rzka_creds", JSON.stringify(creds));
+        state.session = { username: creds.username, domain: creds.domain };
+        localStorage.setItem("reelbox_rzka_session", JSON.stringify(state.session));
+        updateNavDot();
       }
 
       function updateNavDot() {
@@ -594,7 +607,7 @@
               </div>
 
               <p class="text-xs text-neutral-400 mb-4">
-                Credentials are sent directly to your Cloudflare Worker backend and are never saved in your browser or sent to the metadata parser.
+                Credentials are sent directly to your Cloudflare Worker backend and are remembered in this browser until you press Disconnect.
               </p>
 
               <form id="rzka-login-form" class="flex flex-col gap-3">
@@ -612,13 +625,13 @@
 
                 <div>
                   <label class="block text-xs text-neutral-300 mb-1">Password</label>
-                  <input id="rzka-password" type="password" placeholder="Enter your password" autocomplete="current-password" required
+                  <input id="rzka-password" type="password" value="${escapeHtml(state.creds?.password || "")}" placeholder="Enter your password" autocomplete="current-password" required
                     class="w-full bg-[#080808] border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#E50914]" />
                 </div>
 
                 <div>
                   <label class="block text-xs text-neutral-300 mb-1">Access Key</label>
-                  <input id="rzka-access-key" type="password" placeholder="Worker access key"
+                  <input id="rzka-access-key" type="password" value="${escapeHtml(state.creds?.accessKey || "")}" placeholder="Worker access key"
                     class="w-full bg-[#080808] border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#E50914]" />
                 </div>
 
@@ -757,7 +770,7 @@
           }),
         });
         const data = await res.json();
-        if (res.status === 401) state.creds = null;
+        if (res.status === 401) setCreds(null);
         if (!res.ok || !data.ok) throw new Error(data.error || "Stream load failed");
 
         // The player may have been closed or switched to another title meanwhile.
@@ -845,12 +858,12 @@
               });
               const data = await res.json();
               if (!res.ok || !data.ok) throw new Error(data.error || "Connection failed.");
-              state.creds = {
+              setCreds({
                 domain: data.domain,
                 username: document.getElementById("rzka-username").value.trim(),
                 password: document.getElementById("rzka-password").value,
                 accessKey: document.getElementById("rzka-access-key").value.trim()
-              };
+              });
               state.session = { username: data.username, domain: data.domain };
               localStorage.setItem("reelbox_rzka_session", JSON.stringify(state.session));
               updateNavDot();
@@ -887,7 +900,7 @@
               });
               const data = await res.json();
               if (!res.ok || !data.ok || !Array.isArray(data.items)) throw new Error(data.error || "Sync failed");
-              state.creds = { domain: creds.domain, username: creds.username, password: creds.password, accessKey: creds.accessKey };
+              setCreds({ domain: creds.domain, username: creds.username, password: creds.password, accessKey: creds.accessKey });
               const others = state.movies.filter((m) => !m.id.startsWith("rzka-"));
               await idbClear("movies");
               for (const item of [...others, ...data.items]) await idbPut("movies", item);
@@ -912,7 +925,7 @@
           if (logoutBtn) logoutBtn.onclick = async () => {
             await fetch(`${state.workerUrl}/api/auth/logout`, { method: "POST" }).catch(() => {});
             state.session = null;
-            state.creds = null;
+            setCreds(null);
             localStorage.removeItem("reelbox_rzka_session");
             updateNavDot();
             showToast("Disconnected");
@@ -972,6 +985,10 @@
         if (cd) cd.onclick = async () => {
           await idbClear("movies");
           await idbClear("meta");
+          setCreds(null);
+          state.session = null;
+          localStorage.removeItem("reelbox_rzka_session");
+          updateNavDot();
           state.movies = [];
           state.watchlist.clear();
           state.favorites.clear();
