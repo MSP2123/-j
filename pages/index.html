@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta name="referrer" content="no-referrer" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>REELBOX — Personal Streaming & Discovery</title>
@@ -754,38 +755,52 @@
       }
 
       async function loadRezkaStream(movie) {
-        if (!state.creds) {
+        if (!state.creds?.accessKey) {
           document.getElementById("player-modal").classList.add("hidden");
           state.route = "account";
           render();
           throw new Error("Enter your password and access key, press Sync, then play again.");
         }
-        const res = await fetch(`${state.workerUrl}/api/stream`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            sourceUrl: movie.sourceUrl,
-            ...state.creds,
-            domain: new URL(movie.sourceUrl).origin,
-          }),
-        });
-        const data = await res.json();
-        if (res.status === 401) setCreds(null);
-        if (!res.ok || !data.ok) throw new Error(data.error || "Stream load failed");
+        if (state.pendingPlay === movie.id) return;
+        state.pendingPlay = movie.id;
+        const call = async (path, body) => {
+          const res = await fetch(`${state.workerUrl}${path}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...body, accessKey: state.creds.accessKey })
+          });
+          const data = await res.json();
+          if (res.status === 401) setCreds(null);
+          if (!res.ok || !data.ok) throw new Error(data.error || "Stream load failed");
+          return data;
+        };
+        // Stop waiting if the player was closed or switched to another title.
+        const wanted = () => state.currentMovieId === movie.id && !document.getElementById("player-modal").classList.contains("hidden");
+        const subtitle = document.getElementById("player-subtitle");
+        try {
+          subtitle.textContent = "Getting your video… this can take a minute.";
+          const { id } = await call("/api/stream", { sourceUrl: movie.sourceUrl });
+          let streamUrl = null;
+          for (let i = 0; i < 45 && !streamUrl && wanted(); i++) {
+            await new Promise((r) => setTimeout(r, 4000));
+            streamUrl = (await call("/api/stream/status", { id })).url;
+          }
+          if (!wanted()) return;
+          if (!streamUrl) throw new Error("GitHub did not answer in time. Try again.");
 
-        // The player may have been closed or switched to another title meanwhile.
-        if (state.currentMovieId !== movie.id || document.getElementById("player-modal").classList.contains("hidden")) return;
-
-        const order = ["1080p Ultra", "1080p", "720p", "480p", "360p"];
-        const bestKey = order.find((q) => data.streams[q]) || Object.keys(data.streams)[0];
-        const streamUrl = data.streams[bestKey];
-
-        const video = document.getElementById("video-el");
-        const time = state.progress[movie.id]?.time;
-        if (time) video.addEventListener("loadedmetadata", () => { video.currentTime = time; }, { once: true });
-        video.src = streamUrl;
-        document.getElementById("player-empty").classList.add("hidden");
-        video.play().catch(() => {});
+          const video = document.getElementById("video-el");
+          const time = state.progress[movie.id]?.time;
+          if (time) video.addEventListener("loadedmetadata", () => { video.currentTime = time; }, { once: true });
+          video.src = streamUrl;
+          subtitle.textContent = `${movie.year || ""} • ${movie.source || "REELBOX"}`;
+          document.getElementById("player-empty").classList.add("hidden");
+          video.play().catch(() => {});
+        } catch (err) {
+          if (wanted()) subtitle.textContent = err.message || "Stream load failed";
+          throw err;
+        } finally {
+          if (state.pendingPlay === movie.id) state.pendingPlay = null;
+        }
       }
 
       function render() {

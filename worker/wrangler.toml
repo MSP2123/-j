@@ -6,3 +6,11 @@ preview_urls = true
 
 [observability]
 enabled = true
+
+[[durable_objects.bindings]]
+name = "PLAYS"
+class_name = "Play"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Play"]

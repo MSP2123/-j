@@ -172,51 +172,33 @@ function parseCatalog(html, baseUrl) {
   }
   return items;
 }
-function decodeRezkaStreams(encoded) {
-  if (!encoded || typeof encoded !== "string") return {};
-  try {
-    let str = encoded.replace(/^#h/, "");
-    const trash = ["@", "#", "!", "^", "$"];
-    const patterns = [];
-    for (let i = 2; i <= 3; i++) {
-      const combos = (len, prefix = "") => {
-        if (prefix.length === len) return patterns.push(btoa(prefix));
-        for (const ch of trash) combos(len, prefix + ch);
-      };
-      combos(i);
+// One Durable Object per play request holds the job's reply for an hour.
+export class Play {
+  constructor(ctx) {
+    this.storage = ctx.storage;
+  }
+  async fetch(request) {
+    const msg = await request.json();
+    const row = await this.storage.get("row");
+    if (msg.op === "start") {
+      await this.storage.put("row", { token: msg.token, url: null, error: null });
+      await this.storage.setAlarm(Date.now() + 36e5);
+      return Response.json(true);
     }
-    for (const p of patterns) {
-      str = str.replaceAll(`//_//${p}`, "");
-    }
-    const decoded = atob(str.replaceAll("//_//", ""));
-    const qualities = {};
-    for (const part of decoded.split(",")) {
-      const m = part.match(/^\[([^\]]+)\](.+)$/);
-      if (!m) continue;
-      const [, quality, urls] = m;
-      // Premium-only qualities play a short promo clip on free accounts.
-      if (quality.includes("pjs-prem")) continue;
-      const [hlsOrFirst, mp4Fallback] = urls.split(" or ").map((u) => u.trim());
-      qualities[quality] = mp4Fallback || hlsOrFirst;
-    }
-    return qualities;
-  } catch {
-    return {};
+    if (msg.op === "get") return Response.json(row ? { url: row.url, error: row.error } : null);
+    const accepted = Boolean(row && row.token === msg.token && !row.url && !row.error);
+    if (accepted) await this.storage.put("row", { ...row, url: msg.url, error: msg.error });
+    return Response.json(accepted);
+  }
+  async alarm() {
+    await this.storage.deleteAll();
   }
 }
-
-function parsePagePlayerInfo(html) {
-  const idMatch =
-    html.match(/sof\.tv\.initCDN(?:Movies|Series)Events\(\s*(\d+)\s*,\s*(\d+)/i) ||
-    html.match(/data-id="(\d+)"/i);
-
-  const isSeries = /initCDNSeriesEvents/i.test(html);
-  const postId = idMatch ? idMatch[1] : null;
-  const translatorId = idMatch && idMatch[2] ? idMatch[2] : "1";
-
-  return { postId, translatorId, isSeries };
+async function play(env, id, message) {
+  const stub = env.PLAYS.get(env.PLAYS.idFromName(id));
+  const res = await stub.fetch("https://play/", { method: "POST", body: JSON.stringify(message) });
+  return res.json();
 }
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -429,163 +411,53 @@ export default {
         return fail("Failed to reach provider domain.", 502);
       }
     }
+    // Playback: a GitHub Actions job in the drive-queue repo resolves the video
+    // link (HDRezka refuses film pages to Workers) and posts it back here.
     if (request.method === "POST" && url.pathname === "/api/stream") {
-      let body;
+      const body = await request.json().catch(() => null) || {};
+      const fail = (error, status) => jsonResponse({ ok: false, error }, status, origin);
+      if (!env.ACCESS_KEY || body.accessKey !== env.ACCESS_KEY) return fail("Wrong or missing access key.", 401);
+      let source;
       try {
-        body = await request.json();
+        source = new URL(body.sourceUrl);
       } catch {
-        return jsonResponse({ ok: false, error: "Invalid JSON body." }, 400, origin);
+        return fail("Invalid sourceUrl.", 400);
       }
+      if (!ALLOWED_PROVIDERS.includes(source.origin)) return fail("This provider domain is not allowed.", 400);
+      if (!env.GH_TOKEN) return fail("GH_TOKEN is not set on the Worker yet.", 500);
 
-      const { domain, username, password, accessKey, sourceUrl, season = 1, episode = 1 } = body || {};
-      if (!sourceUrl) {
-        return jsonResponse({ ok: false, error: "sourceUrl is required." }, 400, origin);
+      const id = crypto.randomUUID();
+      const token = crypto.randomUUID();
+      await play(env, id, { op: "start", token });
+      const res = await fetch("https://api.github.com/repos/MSP2123/drive-queue/actions/workflows/play.yml/dispatches", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${env.GH_TOKEN}`,
+          "Accept": "application/vnd.github+json",
+          "User-Agent": "reelbox-worker"
+        },
+        body: JSON.stringify({ ref: "main", inputs: { url: source.href, id, token } })
+      });
+      if (!res.ok) return fail(`GitHub did not start the job (HTTP ${res.status}). Check GH_TOKEN.`, 502);
+      return jsonResponse({ ok: true, id }, 202, origin);
+    }
+    if (request.method === "POST" && url.pathname === "/api/stream/status") {
+      const body = await request.json().catch(() => null) || {};
+      if (!env.ACCESS_KEY || body.accessKey !== env.ACCESS_KEY) {
+        return jsonResponse({ ok: false, error: "Wrong or missing access key." }, 401, origin);
       }
-      if (env.ACCESS_KEY && accessKey !== env.ACCESS_KEY) {
-        return jsonResponse({ ok: false, error: "Invalid access key." }, 401, origin);
-      }
-
-      let baseUrl, pageUrl;
-      try {
-        baseUrl = new URL(domain || sourceUrl).origin;
-        pageUrl = new URL(sourceUrl, baseUrl).toString();
-      } catch {
-        return jsonResponse({ ok: false, error: "Invalid domain or sourceUrl." }, 400, origin);
-      }
-      // Credentials and session cookies only ever go to an allowed provider.
-      if (!ALLOWED_PROVIDERS.includes(baseUrl) || !ALLOWED_PROVIDERS.includes(new URL(pageUrl).origin)) {
-        return jsonResponse({ ok: false, error: "This provider domain is not allowed." }, 400, origin);
-      }
-
-      try {
-        const jar = new Map();
-        if (username && password) {
-          const loginForm = new URLSearchParams({
-            login_name: username,
-            login_password: password,
-            login_not_save: "0",
-          });
-          const loginRes = await fetch(`${baseUrl}/ajax/login/`, {
-            method: "POST",
-            redirect: "manual",
-            headers: {
-              "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-              "X-Requested-With": "XMLHttpRequest",
-              Referer: `${baseUrl}/`,
-              Origin: baseUrl,
-              "User-Agent": userAgent,
-            },
-            body: loginForm.toString(),
-          });
-          const loginData = await loginRes.json().catch(() => null);
-          if (loginData?.success !== true) {
-            return jsonResponse({ ok: false, error: "HDRezka login failed. Check your username and password." }, 502, origin);
-          }
-          for (const line of loginRes.headers.getSetCookie?.() || []) {
-            const pair = line.split(";")[0];
-            const eq = pair.indexOf("=");
-            const value = pair.slice(eq + 1).trim();
-            if (eq > 0 && value && value !== "deleted") jar.set(pair.slice(0, eq).trim(), value);
-          }
-        }
-
-        const cookieHeader = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
-        const commonHeaders = {
-          "User-Agent": userAgent,
-          Referer: pageUrl,
-          Origin: baseUrl,
-          ...(cookieHeader ? { Cookie: cookieHeader } : {}),
-        };
-
-        // Same headers as /api/discover, which loads signed-in pages: no Origin or Referer on a page GET.
-        const pageRes = await fetch(pageUrl, {
-          redirect: "manual",
-          headers: {
-            "User-Agent": userAgent,
-            Accept: "text/html,application/xhtml+xml",
-            ...(cookieHeader ? { Cookie: cookieHeader } : {}),
-          },
-        });
-        if (!pageRes.ok) {
-          const text = await pageRes.text();
-          console.log("stream page failed", JSON.stringify({
-            url: pageUrl,
-            status: pageRes.status,
-            headers: ["server", "content-type", "content-length", "location", "cf-ray"].map((h) => [h, pageRes.headers.get(h)]),
-            cookieNames: [...jar.keys()],
-            body: text.slice(0, 1500),
-          }));
-          const title = decodeHtmlEntities((text.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "none");
-          return jsonResponse(
-            { ok: false, error: `Page returned HTTP ${pageRes.status} for ${new URL(pageUrl).pathname} (page title: ${title.slice(0, 80)}).` },
-            502,
-            origin
-          );
-        }
-        const html = await pageRes.text();
-        const { postId, translatorId, isSeries } = parsePagePlayerInfo(html);
-        if (!postId) {
-          const title = decodeHtmlEntities((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "none");
-          return jsonResponse(
-            { ok: false, error: `Could not find player ID on page (page title: ${title.slice(0, 80)}).` },
-            502,
-            origin
-          );
-        }
-
-        const form = new URLSearchParams({
-          id: postId,
-          translator_id: translatorId,
-          action: isSeries ? "get_stream" : "get_movie",
-        });
-        if (isSeries) {
-          form.set("season", String(season));
-          form.set("episode", String(episode));
-        }
-
-        // A film's page usually carries its own stream list; only ask for it when it does not.
-        const embedded = !isSeries && html.match(/"streams"\s*:\s*("(?:[^"\\]|\\.)+")/)?.[1];
-        const cdnRes = embedded ? Response.json({ success: true, url: JSON.parse(embedded) }) : await fetch(`${baseUrl}/ajax/get_cdn_series/?t=${Date.now()}`, {
-          method: "POST",
-          redirect: "manual",
-          headers: {
-            ...commonHeaders,
-            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-            "X-Requested-With": "XMLHttpRequest",
-          },
-          body: form.toString(),
-        });
-
-        const cdnData = await cdnRes.json().catch(() => null);
-        if (!cdnData?.success || !cdnData?.url) {
-          return jsonResponse(
-            { ok: false, error: cdnData?.message || "Provider did not return a stream URL." },
-            502,
-            origin
-          );
-        }
-
-        const streams = decodeRezkaStreams(cdnData.url);
-        const qualities = Object.keys(streams);
-        if (!qualities.length) {
-          return jsonResponse({ ok: false, error: "Failed to decode stream URLs." }, 502, origin);
-        }
-
-        return jsonResponse(
-          {
-            ok: true,
-            type: isSeries ? "series" : "movie",
-            postId,
-            translatorId,
-            streams,
-            subtitles: cdnData.subtitle || false,
-          },
-          200,
-          origin
-        );
-      } catch {
-        return jsonResponse({ ok: false, error: "Failed to retrieve stream." }, 502, origin);
-      }
+      const row = await play(env, String(body.id || ""), { op: "get" });
+      if (!row) return jsonResponse({ ok: false, error: "Unknown request." }, 404, origin);
+      if (row.error) return jsonResponse({ ok: false, error: row.error }, 502, origin);
+      return jsonResponse({ ok: true, url: row.url || null }, 200, origin);
+    }
+    if (request.method === "POST" && url.pathname === "/api/stream/result") {
+      const body = await request.json().catch(() => null) || {};
+      const link = typeof body.url === "string" && /^https:\/\//.test(body.url) ? body.url : null;
+      const error = link ? null : String(body.error || "No link found.").slice(0, 300);
+      // The per-request token is the proof that this comes from the job we started.
+      const done = await play(env, String(body.id || ""), { op: "finish", token: String(body.token || ""), url: link, error });
+      return jsonResponse({ ok: done }, done ? 200 : 403, origin);
     }
     return jsonResponse({ ok: false, error: "Not found" }, 404, origin);
   }
