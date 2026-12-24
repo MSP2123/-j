@@ -185,9 +185,9 @@ export class Play {
       await this.storage.setAlarm(Date.now() + 36e5);
       return Response.json(true);
     }
-    if (msg.op === "get") return Response.json(row ? { url: row.url, error: row.error } : null);
+    if (msg.op === "get") return Response.json(row ? { url: row.url, error: row.error, meta: row.meta } : null);
     const accepted = Boolean(row && row.token === msg.token && !row.url && !row.error);
-    if (accepted) await this.storage.put("row", { ...row, url: msg.url, error: msg.error });
+    if (accepted) await this.storage.put("row", { ...row, url: msg.url, error: msg.error, meta: msg.meta });
     return Response.json(accepted);
   }
   async alarm() {
@@ -426,6 +426,8 @@ export default {
       if (!ALLOWED_PROVIDERS.includes(source.origin)) return fail("This provider domain is not allowed.", 400);
       if (!env.GH_TOKEN) return fail("GH_TOKEN is not set on the Worker yet.", 500);
 
+      const quality = ["360", "480", "720", "1080", "2160"].includes(body.quality) ? body.quality : "1080";
+      const translator = /^\d{1,6}$/.test(body.voice || "") ? body.voice : "";
       const id = crypto.randomUUID();
       const token = crypto.randomUUID();
       await play(env, id, { op: "start", token });
@@ -436,7 +438,7 @@ export default {
           "Accept": "application/vnd.github+json",
           "User-Agent": "reelbox-worker"
         },
-        body: JSON.stringify({ ref: "main", inputs: { url: source.href, id, token } })
+        body: JSON.stringify({ ref: "main", inputs: { url: source.href, id, token, quality, translator } })
       });
       if (!res.ok) return fail(`GitHub did not start the job (HTTP ${res.status}). Check GH_TOKEN.`, 502);
       return jsonResponse({ ok: true, id }, 202, origin);
@@ -449,14 +451,20 @@ export default {
       const row = await play(env, String(body.id || ""), { op: "get" });
       if (!row) return jsonResponse({ ok: false, error: "Unknown request." }, 404, origin);
       if (row.error) return jsonResponse({ ok: false, error: row.error }, 502, origin);
-      return jsonResponse({ ok: true, url: row.url || null }, 200, origin);
+      return jsonResponse({ ok: true, url: row.url || null, ...row.meta }, 200, origin);
     }
     if (request.method === "POST" && url.pathname === "/api/stream/result") {
       const body = await request.json().catch(() => null) || {};
       const link = typeof body.url === "string" && /^https:\/\//.test(body.url) ? body.url : null;
       const error = link ? null : String(body.error || "No link found.").slice(0, 300);
       // The per-request token is the proof that this comes from the job we started.
-      const done = await play(env, String(body.id || ""), { op: "finish", token: String(body.token || ""), url: link, error });
+      const meta = {
+        voices: (Array.isArray(body.voices) ? body.voices : []).slice(0, 100)
+          .map((v) => ({ id: String(v?.id || "").slice(0, 6), name: String(v?.name || "").slice(0, 80) })),
+        voice: String(body.voice || "").slice(0, 6),
+        quality: String(body.quality || "").slice(0, 20)
+      };
+      const done = await play(env, String(body.id || ""), { op: "finish", token: String(body.token || ""), url: link, error, meta });
       return jsonResponse({ ok: done }, done ? 200 : 403, origin);
     }
     return jsonResponse({ ok: false, error: "Not found" }, 404, origin);

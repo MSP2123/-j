@@ -122,6 +122,17 @@
       </div>
     </div>
 
+    <div id="player-options" class="hidden flex-wrap gap-2 px-4 sm:px-6 pb-2 text-xs">
+      <select id="player-voice" aria-label="Voiceover" class="hidden max-w-full bg-neutral-800 rounded-lg px-2 py-1.5"></select>
+      <select id="player-quality" aria-label="Quality" class="bg-neutral-800 rounded-lg px-2 py-1.5">
+        <option value="2160">Best (Ultra/4K, slower to start)</option>
+        <option value="1080">1080p</option>
+        <option value="720">720p</option>
+        <option value="480">480p</option>
+        <option value="360">360p</option>
+      </select>
+    </div>
+
     <div class="flex-1 flex flex-col items-center justify-center relative px-4">
       <video id="video-el" class="w-full max-h-[78vh] rounded-lg bg-black" controls playsinline>
         <track id="video-track" kind="subtitles" srclang="en" label="Custom" default />
@@ -749,11 +760,49 @@
 
         const video = document.getElementById("video-el");
         video.poster = m.poster || ""; // shown until the first frame is ready
+        setUpOptions(m);
         const saved = state.progress[m.id];
         if (saved?.time && video.src) video.currentTime = saved.time;
         if (!video.getAttribute("src") && /^https:\/\/(rzk\.sh|rezka\.fi)\//.test(m.sourceUrl || "")) {
           loadRezkaStream(m).catch((err) => showToast(err.message || "Stream load failed"));
         }
+      }
+
+      function showVoices(movie, { voices = [], voice }) {
+        const select = document.getElementById("player-voice");
+        if (voices.length) {
+          localStorage.setItem(`reelbox_voices_${movie.id}`, JSON.stringify({ voices, voice }));
+        }
+        select.innerHTML = voices.map((v) => `<option value="${escapeHtml(v.id)}">${escapeHtml(v.name)}</option>`).join("");
+        select.value = voice || "";
+        select.classList.toggle("hidden", voices.length < 2);
+      }
+
+      // Menus for HDRezka titles; a change fetches a new link and resumes in place.
+      function setUpOptions(movie) {
+        const box = document.getElementById("player-options");
+        const isProvider = /^https:\/\/(rzk\.sh|rezka\.fi)\//.test(movie.sourceUrl || "");
+        box.classList.toggle("hidden", !isProvider);
+        box.classList.toggle("flex", isProvider);
+        if (!isProvider) return;
+
+        const quality = document.getElementById("player-quality");
+        const voice = document.getElementById("player-voice");
+        quality.value = localStorage.getItem("reelbox_quality") || "1080";
+        showVoices(movie, JSON.parse(localStorage.getItem(`reelbox_voices_${movie.id}`) || "{}"));
+        const chosen = localStorage.getItem(`reelbox_voice_${movie.id}`);
+        if (chosen) voice.value = chosen;
+
+        const reload = () => {
+          const video = document.getElementById("video-el");
+          video.onloadedmetadata = null;
+          video.pause();
+          video.removeAttribute("src");
+          video.load();
+          loadRezkaStream(movie).catch((err) => showToast(err.message || "Stream load failed"));
+        };
+        quality.onchange = () => { localStorage.setItem("reelbox_quality", quality.value); reload(); };
+        voice.onchange = () => { localStorage.setItem(`reelbox_voice_${movie.id}`, voice.value); reload(); };
       }
 
       async function loadRezkaStream(movie) {
@@ -763,8 +812,11 @@
           render();
           throw new Error("Enter your password and access key, press Sync, then play again.");
         }
-        if (state.pendingPlay === movie.id) return;
-        state.pendingPlay = movie.id;
+        const quality = document.getElementById("player-quality").value;
+        const voice = localStorage.getItem(`reelbox_voice_${movie.id}`) || "";
+        const key = `${movie.id}|${voice}|${quality}`;
+        if (state.pendingPlay === key) return;
+        state.pendingPlay = key;
         const call = async (path, body) => {
           const res = await fetch(`${state.workerUrl}${path}`, {
             method: "POST",
@@ -777,31 +829,33 @@
           return data;
         };
         // Stop waiting if the player was closed or switched to another title.
-        const wanted = () => state.currentMovieId === movie.id && !document.getElementById("player-modal").classList.contains("hidden");
+        const wanted = () => state.pendingPlay === key && state.currentMovieId === movie.id && !document.getElementById("player-modal").classList.contains("hidden");
         const subtitle = document.getElementById("player-subtitle");
         try {
           subtitle.textContent = "Getting your video… this can take a minute.";
-          const { id } = await call("/api/stream", { sourceUrl: movie.sourceUrl });
-          let streamUrl = null;
-          for (let i = 0; i < 45 && !streamUrl && wanted(); i++) {
+          const { id } = await call("/api/stream", { sourceUrl: movie.sourceUrl, quality, voice });
+          let reply = {};
+          for (let i = 0; i < 45 && !reply.url && wanted(); i++) {
             await new Promise((r) => setTimeout(r, 4000));
-            streamUrl = (await call("/api/stream/status", { id })).url;
+            reply = await call("/api/stream/status", { id });
           }
+          const streamUrl = reply.url;
           if (!wanted()) return;
           if (!streamUrl) throw new Error("GitHub did not answer in time. Try again.");
 
           const video = document.getElementById("video-el");
           const time = state.progress[movie.id]?.time;
-          if (time) video.addEventListener("loadedmetadata", () => { video.currentTime = time; }, { once: true });
+          video.onloadedmetadata = () => { if (time) video.currentTime = time; video.onloadedmetadata = null; };
           video.src = streamUrl;
-          subtitle.textContent = `${movie.year || ""} • ${movie.source || "REELBOX"}`;
+          subtitle.textContent = [movie.year, reply.quality || movie.source].filter(Boolean).join(" • ");
+          showVoices(movie, reply);
           document.getElementById("player-empty").classList.add("hidden");
           video.play().catch(() => {});
         } catch (err) {
           if (wanted()) subtitle.textContent = err.message || "Stream load failed";
           throw err;
         } finally {
-          if (state.pendingPlay === movie.id) state.pendingPlay = null;
+          if (state.pendingPlay === key) state.pendingPlay = null;
         }
       }
 
