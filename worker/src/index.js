@@ -428,6 +428,9 @@ export default {
 
       const quality = ["360", "480", "720", "1080", "2160"].includes(body.quality) ? body.quality : "1080";
       const translator = /^\d{1,6}$/.test(body.voice || "") ? body.voice : "";
+      const number = (v) => /^\d{1,5}$/.test(v || "") ? v : "";
+      const season = number(body.season);
+      const episode = number(body.episode);
       const id = crypto.randomUUID();
       const token = crypto.randomUUID();
       await play(env, id, { op: "start", token });
@@ -438,7 +441,7 @@ export default {
           "Accept": "application/vnd.github+json",
           "User-Agent": "reelbox-worker"
         },
-        body: JSON.stringify({ ref: "main", inputs: { url: source.href, id, token, quality, translator } })
+        body: JSON.stringify({ ref: "main", inputs: { url: source.href, id, token, quality, translator, season, episode } })
       });
       if (!res.ok) return fail(`GitHub did not start the job (HTTP ${res.status}). Check GH_TOKEN.`, 502);
       return jsonResponse({ ok: true, id }, 202, origin);
@@ -462,7 +465,11 @@ export default {
         voices: (Array.isArray(body.voices) ? body.voices : []).slice(0, 100)
           .map((v) => ({ id: String(v?.id || "").slice(0, 6), name: String(v?.name || "").slice(0, 80) })),
         voice: String(body.voice || "").slice(0, 6),
-        quality: String(body.quality || "").slice(0, 20)
+        quality: String(body.quality || "").slice(0, 20),
+        season: String(body.season || "").slice(0, 5),
+        episode: String(body.episode || "").slice(0, 5),
+        seasons: Object.fromEntries(Object.entries(body.seasons || {}).slice(0, 100).map(
+          ([s, list]) => [s.slice(0, 5), (Array.isArray(list) ? list : []).slice(0, 2000).map((e) => String(e).slice(0, 5))]))
       };
       const done = await play(env, String(body.id || ""), { op: "finish", token: String(body.token || ""), url: link, error, meta });
       return jsonResponse({ ok: done }, done ? 200 : 403, origin);

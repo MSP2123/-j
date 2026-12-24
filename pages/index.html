@@ -123,6 +123,8 @@
     </div>
 
     <div id="player-options" class="hidden flex-wrap gap-2 px-4 sm:px-6 pb-2 text-xs">
+      <select id="player-season" aria-label="Season" class="hidden bg-neutral-800 rounded-lg px-2 py-1.5"></select>
+      <select id="player-episode" aria-label="Episode" class="hidden bg-neutral-800 rounded-lg px-2 py-1.5"></select>
       <select id="player-voice" aria-label="Voiceover" class="hidden max-w-full bg-neutral-800 rounded-lg px-2 py-1.5"></select>
       <select id="player-quality" aria-label="Quality" class="bg-neutral-800 rounded-lg px-2 py-1.5">
         <option value="2160">Best (Ultra/4K, slower to start)</option>
@@ -137,13 +139,9 @@
       <video id="video-el" class="w-full max-h-[78vh] rounded-lg bg-black" controls playsinline>
         <track id="video-track" kind="subtitles" srclang="en" label="Custom" default />
       </video>
-      <div id="player-empty" class="text-center max-w-md mt-4">
-        <p class="text-sm text-neutral-300 mb-3">Load a local video file (MP4/WebM) or paste an authorized direct stream URL below.</p>
-        <div class="flex gap-2">
-          <input id="player-url-input" type="url" placeholder="https://example.com/video.mp4"
-            class="flex-1 bg-[#151515] border border-neutral-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#E50914]" />
-          <button id="player-url-btn" class="bg-[#E50914] hover:bg-red-700 px-4 py-2 rounded-lg text-xs font-semibold">Play URL</button>
-        </div>
+      <div id="player-empty" class="flex flex-col items-center gap-3 text-center max-w-md">
+        <div id="player-spinner" class="w-10 h-10 rounded-full border-4 border-neutral-700 border-t-[#E50914] animate-spin"></div>
+        <p id="player-status" class="text-sm text-neutral-300">Loading…</p>
       </div>
     </div>
   </div>
@@ -778,13 +776,38 @@
         select.classList.toggle("hidden", voices.length < 2);
       }
 
+      function showEpisodes(movie, { seasons, season, episode }) {
+        const seasonSelect = document.getElementById("player-season");
+        const episodeSelect = document.getElementById("player-episode");
+        const list = Object.keys(seasons || {}).sort((a, b) => a - b);
+        seasonSelect.classList.toggle("hidden", !list.length);
+        episodeSelect.classList.toggle("hidden", !list.length);
+        if (!list.length) return;
+        localStorage.setItem(`reelbox_seasons_${movie.id}`, JSON.stringify({ seasons, season, episode }));
+        const options = (values, label) => values.map((v) => `<option value="${escapeHtml(v)}">${label} ${escapeHtml(v)}</option>`).join("");
+        const fill = (chosenSeason) => {
+          seasonSelect.innerHTML = options(list, "Season");
+          seasonSelect.value = chosenSeason;
+          episodeSelect.innerHTML = options(seasons[chosenSeason] || [], "Episode");
+        };
+        fill(season);
+        episodeSelect.value = episode;
+      }
+
+      // Status shown in place of the video until it is ready.
+      function playerStatus(text, busy) {
+        document.getElementById("player-status").textContent = text;
+        document.getElementById("player-spinner").classList.toggle("hidden", !busy);
+        document.getElementById("player-empty").classList.remove("hidden");
+      }
+
       // Menus for HDRezka titles; a change fetches a new link and resumes in place.
       function setUpOptions(movie) {
         const box = document.getElementById("player-options");
         const isProvider = /^https:\/\/(rzk\.sh|rezka\.fi)\//.test(movie.sourceUrl || "");
         box.classList.toggle("hidden", !isProvider);
         box.classList.toggle("flex", isProvider);
-        if (!isProvider) return;
+        if (!isProvider) return playerStatus("No video for this title.", false);
 
         const quality = document.getElementById("player-quality");
         const voice = document.getElementById("player-voice");
@@ -792,6 +815,11 @@
         showVoices(movie, JSON.parse(localStorage.getItem(`reelbox_voices_${movie.id}`) || "{}"));
         const chosen = localStorage.getItem(`reelbox_voice_${movie.id}`);
         if (chosen) voice.value = chosen;
+        const season = document.getElementById("player-season");
+        const episode = document.getElementById("player-episode");
+        const cached = JSON.parse(localStorage.getItem(`reelbox_seasons_${movie.id}`) || "{}");
+        const picked = JSON.parse(localStorage.getItem(`reelbox_episode_${movie.id}`) || "null");
+        showEpisodes(movie, { ...cached, ...picked });
 
         const reload = () => {
           const video = document.getElementById("video-el");
@@ -803,6 +831,17 @@
         };
         quality.onchange = () => { localStorage.setItem("reelbox_quality", quality.value); reload(); };
         voice.onchange = () => { localStorage.setItem(`reelbox_voice_${movie.id}`, voice.value); reload(); };
+        const pickEpisode = (number) => {
+          localStorage.setItem(`reelbox_episode_${movie.id}`, JSON.stringify({ season: season.value, episode: number }));
+          reload();
+        };
+        season.onchange = () => {
+          const { seasons } = JSON.parse(localStorage.getItem(`reelbox_seasons_${movie.id}`));
+          const first = seasons[season.value][0];
+          showEpisodes(movie, { seasons, season: season.value, episode: first });
+          pickEpisode(first);
+        };
+        episode.onchange = () => pickEpisode(episode.value);
       }
 
       async function loadRezkaStream(movie) {
@@ -814,9 +853,11 @@
         }
         const quality = document.getElementById("player-quality").value;
         const voice = localStorage.getItem(`reelbox_voice_${movie.id}`) || "";
-        const key = `${movie.id}|${voice}|${quality}`;
+        const picked = JSON.parse(localStorage.getItem(`reelbox_episode_${movie.id}`) || "{}");
+        const key = `${movie.id}|${voice}|${quality}|${picked.season}|${picked.episode}`;
         if (state.pendingPlay === key) return;
         state.pendingPlay = key;
+        playerStatus("Loading…", true);
         const call = async (path, body) => {
           const res = await fetch(`${state.workerUrl}${path}`, {
             method: "POST",
@@ -832,8 +873,7 @@
         const wanted = () => state.pendingPlay === key && state.currentMovieId === movie.id && !document.getElementById("player-modal").classList.contains("hidden");
         const subtitle = document.getElementById("player-subtitle");
         try {
-          subtitle.textContent = "Getting your video… this can take a minute.";
-          const { id } = await call("/api/stream", { sourceUrl: movie.sourceUrl, quality, voice });
+          const { id } = await call("/api/stream", { sourceUrl: movie.sourceUrl, quality, voice, ...picked });
           let reply = {};
           for (let i = 0; i < 45 && !reply.url && wanted(); i++) {
             await new Promise((r) => setTimeout(r, 4000));
@@ -844,15 +884,19 @@
           if (!streamUrl) throw new Error("GitHub did not answer in time. Try again.");
 
           const video = document.getElementById("video-el");
-          const time = state.progress[movie.id]?.time;
+          // Resume only within the same episode.
+          state.playingEpisode = reply.season ? `${reply.season}x${reply.episode}` : "";
+          const saved = state.progress[movie.id];
+          const time = !saved?.episode || saved.episode === state.playingEpisode ? saved?.time : 0;
           video.onloadedmetadata = () => { if (time) video.currentTime = time; video.onloadedmetadata = null; };
           video.src = streamUrl;
           subtitle.textContent = [movie.year, reply.quality || movie.source].filter(Boolean).join(" • ");
           showVoices(movie, reply);
+          showEpisodes(movie, reply);
           document.getElementById("player-empty").classList.add("hidden");
           video.play().catch(() => {});
         } catch (err) {
-          if (wanted()) subtitle.textContent = err.message || "Stream load failed";
+          if (wanted()) playerStatus(err.message || "Stream load failed", false);
           throw err;
         } finally {
           if (state.pendingPlay === key) state.pendingPlay = null;
@@ -1133,18 +1177,12 @@
         document.getElementById("video-track").src = URL.createObjectURL(file);
         showToast("Subtitles loaded");
       };
-      document.getElementById("player-url-btn").onclick = () => {
-        const url = document.getElementById("player-url-input").value.trim();
-        if (!url) return;
-        videoEl.src = url;
-        document.getElementById("player-empty").classList.add("hidden");
-        videoEl.play().catch(() => {});
-      };
       videoEl.ontimeupdate = () => {
         if (!state.currentMovieId || !videoEl.duration) return;
         state.progress[state.currentMovieId] = {
           time: videoEl.currentTime,
           duration: videoEl.duration,
+          episode: state.playingEpisode || "",
           updatedAt: Date.now()
         };
         if (Math.floor(videoEl.currentTime) % 5 === 0) saveMeta();
