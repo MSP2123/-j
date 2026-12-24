@@ -233,6 +233,7 @@
         progress: {},
         searchHistory: [],
         searchQuery: "",
+        remoteSearch: null, // { q, ids } from HDRezka
         filterGenre: "All",
         filterType: "all",
         filterYear: "All",
@@ -518,7 +519,10 @@
       function renderSearch() {
         const q = state.searchQuery.trim().toLowerCase();
         const catalog = getCatalog();
-        const results = q
+        const remote = q && state.remoteSearch?.q === q ? state.remoteSearch : null;
+        const results = remote
+          ? remote.ids.map((id) => catalog.find((m) => m.id === id)).filter(Boolean)
+          : q
           ? catalog.filter((m) =>
               m.title.toLowerCase().includes(q) ||
               (m.description || "").toLowerCase().includes(q) ||
@@ -541,11 +545,39 @@
                 </div>` : ""}
             </div>
 
+            <p class="text-[11px] text-neutral-500 mb-3">${remote
+              ? `${results.length} result${results.length === 1 ? "" : "s"} from HDRezka`
+              : q ? "Showing saved titles. Press Enter or Search to search HDRezka." : ""}</p>
+
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
               ${results.map(posterCardHtml).join("")}
             </div>
           </div>
         `;
+      }
+
+      async function searchProvider() {
+        const query = state.searchQuery.trim();
+        if (!query) return;
+        if (!state.creds) return showToast("To search HDRezka, press Sync on the Account page first.");
+        showToast("Searching HDRezka...");
+        try {
+          const res = await fetch(`${state.workerUrl}/api/discover`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ domain: state.session?.domain || "https://rzk.sh", ...state.creds, query })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok || !Array.isArray(data.items)) throw new Error(data.error || "Search failed");
+          const known = new Set(state.movies.map((m) => m.id));
+          const added = data.items.filter((m) => !known.has(m.id)).map((m) => ({ ...m, order: 1e6 + m.order }));
+          for (const item of added) await idbPut("movies", item);
+          state.movies.push(...added);
+          state.remoteSearch = { q: query.toLowerCase(), ids: data.items.map((m) => m.id) };
+          if (state.route === "search") render();
+        } catch (err) {
+          showToast(err.message || "Search failed");
+        }
       }
 
       function renderAccount() {
@@ -777,6 +809,7 @@
         if (si) {
           si.oninput = (e) => { state.searchQuery = e.target.value; render(); const el = document.getElementById("search-input"); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
         }
+        if (si) si.onkeydown = (e) => { if (e.key === "Enter") document.getElementById("search-save-btn").click(); };
         const ss = document.getElementById("search-save-btn");
         if (ss) ss.onclick = async () => {
           const q = state.searchQuery.trim();
@@ -785,6 +818,7 @@
             await saveMeta();
             render();
           }
+          await searchProvider();
         };
 
         const form = document.getElementById("rzka-login-form");
@@ -987,6 +1021,7 @@
         if (qsBtn) {
           state.searchQuery = qsBtn.dataset.quickSearch;
           render();
+          await searchProvider();
         }
       });
 

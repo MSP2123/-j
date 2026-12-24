@@ -222,6 +222,8 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
+    // Ask the provider as the browser that is actually asking us.
+    const userAgent = request.headers.get("User-Agent") || "REELBOX-Personal-Client/1.0";
     const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
     const limit = checkRateLimit(clientIp);
     if (!limit.allowed) {
@@ -385,7 +387,7 @@ export default {
             "X-Requested-With": "XMLHttpRequest",
             "Referer": `${baseUrl}/`,
             "Origin": baseUrl,
-            "User-Agent": "REELBOX-Personal-Client/1.0"
+            "User-Agent": userAgent
           },
           body: new URLSearchParams({ login_name: username, login_password: password, login_not_save: "0" }).toString()
         });
@@ -402,11 +404,13 @@ export default {
           const value = pair.slice(eq + 1).trim();
           if (eq > 0 && value && value !== "deleted") jar.set(name, value);
         }
-        const res = await fetch(`${baseUrl}/`, {
+        const query = typeof body.query === "string" ? body.query.trim().slice(0, 100) : "";
+        const path = query ? `/search/?${new URLSearchParams({ do: "search", subaction: "search", q: query })}` : "/";
+        const res = await fetch(`${baseUrl}${path}`, {
           redirect: "manual",
           // never send the session to another host
           headers: {
-            "User-Agent": "REELBOX-Personal-Client/1.0",
+            "User-Agent": userAgent,
             "Accept": "text/html,application/xhtml+xml",
             "Cookie": [...jar].map(([k, v]) => `${k}=${v}`).join("; ")
           }
@@ -414,7 +418,7 @@ export default {
         if (!res.ok) return fail(`Signed in, but the page returned HTTP ${res.status}.`, 502);
         const html = await res.text();
         const items = parseCatalog(html, baseUrl);
-        if (!items.length) {
+        if (!items.length && !query) {
           const title = decodeHtmlEntities((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "none");
           return fail(`Signed in, but found no titles on the page (page title: ${title.slice(0, 80)}).`, 502);
         }
@@ -467,7 +471,7 @@ export default {
               "X-Requested-With": "XMLHttpRequest",
               Referer: `${baseUrl}/`,
               Origin: baseUrl,
-              "User-Agent": "REELBOX-Personal-Client/1.0",
+              "User-Agent": userAgent,
             },
             body: loginForm.toString(),
           });
@@ -485,7 +489,7 @@ export default {
 
         const cookieHeader = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
         const commonHeaders = {
-          "User-Agent": "REELBOX-Personal-Client/1.0",
+          "User-Agent": userAgent,
           Referer: pageUrl,
           Origin: baseUrl,
           ...(cookieHeader ? { Cookie: cookieHeader } : {}),
@@ -495,7 +499,7 @@ export default {
         const pageRes = await fetch(pageUrl, {
           redirect: "manual",
           headers: {
-            "User-Agent": "REELBOX-Personal-Client/1.0",
+            "User-Agent": userAgent,
             Accept: "text/html,application/xhtml+xml",
             ...(cookieHeader ? { Cookie: cookieHeader } : {}),
           },
