@@ -613,7 +613,7 @@
               <form id="rzka-login-form" class="flex flex-col gap-3">
                 <div>
                   <label class="block text-xs text-neutral-300 mb-1">Provider Domain</label>
-                  <input id="rzka-domain" type="url" value="${escapeHtml(state.session?.domain || "https://rezka.fi")}" required
+                  <input id="rzka-domain" type="url" value="${escapeHtml(state.creds?.domain || "https://rezka.fi")}" required
                     class="w-full bg-[#080808] border border-neutral-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-[#E50914]" />
                 </div>
 

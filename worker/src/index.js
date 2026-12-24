@@ -375,7 +375,7 @@ export default {
       if (!username || !password) return fail("Username and password are required.", 400);
       let baseUrl;
       try {
-        baseUrl = new URL(body.domain || "https://rzk.sh").origin;
+        baseUrl = new URL(body.domain || "https://rezka.fi").origin;
       } catch {
         return fail("Invalid domain URL.", 400);
       }
