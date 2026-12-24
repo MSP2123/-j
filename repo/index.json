@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "name": "Mark's Plugins",
+  "description": "Personal Valenced plugins.",
+  "icon": "ic_message_edit",
+  "plugins": {
+    "msp2123.name-fonts": {
+      "name": "Name Fonts",
+      "description": "Pick a font for your name and other names, on your device only.",
+      "author": "Mark",
+      "icon": "ic_message_edit",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://raw.githubusercontent.com/MSP2123/-j/claude/lucid-ramanujan-c4g3tv/repo/pool/msp2123.name-fonts@1.0.0.zip",
+          "sha256": "58539c2070f8be1048ca5317bad78dc61707271dd6789ca4b1926c09b447ffd2",
+          "size": 2075,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    }
+  }
+}
