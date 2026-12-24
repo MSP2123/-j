@@ -502,6 +502,13 @@ export default {
         });
         if (!pageRes.ok) {
           const text = await pageRes.text();
+          console.log("stream page failed", JSON.stringify({
+            url: pageUrl,
+            status: pageRes.status,
+            headers: ["server", "content-type", "content-length", "location", "cf-ray"].map((h) => [h, pageRes.headers.get(h)]),
+            cookieNames: [...jar.keys()],
+            body: text.slice(0, 1500),
+          }));
           const title = decodeHtmlEntities((text.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "none");
           return jsonResponse(
             { ok: false, error: `Page returned HTTP ${pageRes.status} for ${new URL(pageUrl).pathname} (page title: ${title.slice(0, 80)}).` },
