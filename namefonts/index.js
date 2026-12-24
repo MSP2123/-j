@@ -48,19 +48,25 @@
   }
 
   function Settings() {
-    const input = (label, key, multiline) => [
-      React.createElement(RN.Text, { key: key + "l", style: { color: "#fff", marginTop: 16, marginBottom: 6 } }, label),
-      React.createElement(RN.TextInput, {
-        key, multiline, autoCapitalize: "none", autoCorrect: false, defaultValue: store[key],
-        style: { color: "#fff", borderWidth: 1, borderColor: "#888", borderRadius: 8, padding: 10, minHeight: multiline ? 160 : 44 },
-        onChangeText: v => { store[key] = v; reload(); },
-      }),
-    ];
-    return React.createElement(RN.ScrollView, { style: { padding: 16 } },
-      React.createElement(RN.Text, { style: { color: "#fff" } }, "Fonts: " + FONTS.join(", ")),
-      ...input("Font for my name", "myFont", false),
-      ...input("Other names, one per line:  name = font", "list", true),
-      React.createElement(RN.Text, { style: { color: "#aaa", marginTop: 8 } }, "Reopen the screen to see changes."));
+    const [chosen, setChosen] = React.useState(store.myFont);
+    const h = React.createElement;
+    const me = users?.getCurrentUser?.();
+    const name = me?.globalName || me?.username || "Name";
+    return h(RN.ScrollView, { style: { padding: 16 } },
+      h(RN.Text, { style: { color: "#fff", marginBottom: 6 } }, "Tap a font to use it for your name"),
+      ...FONTS.map(font => h(RN.TouchableOpacity, {
+        key: font,
+        onPress: () => { store.myFont = font; setChosen(font); },
+        style: { borderWidth: 1, borderColor: chosen === font ? "#E4558F" : "#555", borderRadius: 8, padding: 10, marginBottom: 8 },
+      },
+        h(RN.Text, { style: { color: "#aaa", fontSize: 12 } }, font + (chosen === font ? "  (selected)" : "")),
+        h(RN.Text, { style: { color: "#fff", fontSize: 22, fontFamily: font } }, name + "  Abc Привіт"))),
+      h(RN.Text, { style: { color: "#fff", marginTop: 16, marginBottom: 6 } }, "Other names, one per line:  name = font"),
+      h(RN.TextInput, {
+        multiline: true, autoCapitalize: "none", autoCorrect: false, defaultValue: store.list,
+        style: { color: "#fff", borderWidth: 1, borderColor: "#888", borderRadius: 8, padding: 10, minHeight: 160, marginBottom: 40 },
+        onChangeText: v => { store.list = v; reload(); },
+      }));
   }
 
   return {
