@@ -753,6 +753,30 @@
     "ICON_DEFAULT": [
       "#E8A0B4",
       "#A23854"
+    ],
+    "REDESIGN_BUTTON_SECONDARY_BACKGROUND": [
+      "#5A1830",
+      "#FFD6E0"
+    ],
+    "REDESIGN_BUTTON_TERTIARY_BACKGROUND": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "REDESIGN_INPUT_CONTROL_ACTIVE_BG": [
+      "#4A1329",
+      "#FFDCE6"
+    ],
+    "REDESIGN_INPUT_CONTROL_SELECTED": [
+      "#FF4D6D",
+      "#FF4D6D"
+    ],
+    "ANDROID_RIPPLE": [
+      "rgba(255,77,109,0.30)",
+      "rgba(255,77,109,0.20)"
+    ],
+    "BG_BACKDROP": [
+      "rgba(22,4,9,0.70)",
+      "rgba(74,13,34,0.40)"
     ]
   },
   "rawColors": {
@@ -771,6 +795,26 @@
     "WHITE": "#FFFFFF",
     "STATUS_GREEN_600": "#0E8F5B",
     "STATUS_RED": "#E0264F",
-    "CHAT_GREY": "#A5768A"
+    "CHAT_GREY": "#A5768A",
+    "PRIMARY_600": "#2B0A18",
+    "PRIMARY_645": "#2B0A18",
+    "PRIMARY_660": "#2B0A18",
+    "PLUM_17": "#2B0A18",
+    "PLUM_18": "#2B0A18",
+    "PLUM_20": "#2B0A18",
+    "PLUM_22": "#2B0A18",
+    "PRIMARY_630": "#3A0F22",
+    "PLUM_19": "#3A0F22",
+    "PLUM_24": "#3A0F22",
+    "PRIMARY_700": "#1F0712",
+    "PRIMARY_800": "#160409",
+    "PLUM_1": "#FF4D6D",
+    "PLUM_10": "#FF4D6D",
+    "PLUM_16": "#FF4D6D",
+    "BRAND_400": "#FF4D6D",
+    "BRAND_460": "#FF4D6D",
+    "BRAND_500": "#FF4D6D",
+    "BRAND_560": "#E63E5E",
+    "BRAND_600": "#C72F4C"
   }
 }
