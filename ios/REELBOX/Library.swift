@@ -15,11 +15,11 @@ final class Library: ObservableObject {
         Posters.prefetch(movies)
     }
 
-    func remember(_ value: TitleOptions, for movie: Movie) {
+    /// `keep` adds a title found by search to the library, so it is still there next time.
+    func remember(_ value: TitleOptions, for movie: Movie, keep: Bool = true) {
         options[movie.id] = value
         Store.save(options, as: "options.json")
-        // Keep a title found by search, so it is still there next time.
-        if !movies.contains(where: { $0.id == movie.id }) {
+        if keep && !movies.contains(where: { $0.id == movie.id }) {
             movies.append(movie)
             Store.save(movies, as: "library.json")
         }

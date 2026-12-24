@@ -57,7 +57,7 @@ final class Downloads: NSObject, ObservableObject, URLSessionDownloadDelegate {
                 for index in self.items.indices where self.items[index].state == .downloading
                     && self.tasks[self.items[index].id] == nil {
                     self.items[index].state = .failed
-                    self.items[index].error = "Interrupted. Tap to try again."
+                    self.items[index].error = "Прервано. Нажмите, чтобы повторить."
                 }
                 self.save()
             }
@@ -68,7 +68,7 @@ final class Downloads: NSObject, ObservableObject, URLSessionDownloadDelegate {
 
     func start(_ movie: Movie, link: StreamLink) throws {
         guard link.url.pathExtension.lowercased() == "mp4" else {
-            throw APIError(message: "This video is only offered as a stream and can't be saved.")
+            throw APIError(message: "Это видео доступно только для просмотра, сохранить его нельзя.")
         }
         let season = link.options.season, episode = link.options.episode
         let id = Download.key(movie, season: season, episode: episode)
@@ -135,7 +135,7 @@ final class Downloads: NSObject, ObservableObject, URLSessionDownloadDelegate {
         guard let id = downloadTask.taskDescription else { return }
         let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200...299).contains(status) else {
-            update(id) { $0.state = .failed; $0.error = "The video server said \(status). Tap to try again." }
+            update(id) { $0.state = .failed; $0.error = "Сервер видео ответил \(status). Нажмите, чтобы повторить." }
             return
         }
         let name = "\(id).mp4"

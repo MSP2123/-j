@@ -32,7 +32,7 @@ struct TitleOptions: Codable {
 enum Quality: String, CaseIterable, Identifiable {
     case best = "2160", p1080 = "1080", p720 = "720", p480 = "480", p360 = "360"
     var id: String { rawValue }
-    var label: String { self == .best ? "Best" : "\(rawValue)p" }
+    var label: String { self == .best ? "Лучшее" : "\(rawValue)p" }
 }
 
 /// Small JSON files in Application Support.

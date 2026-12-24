@@ -7,44 +7,41 @@ struct AccountView: View {
     @State private var busy = false
 
     private var complete: Bool {
-        !credentials.username.isEmpty && !credentials.password.isEmpty && !credentials.accessKey.isEmpty
+        !credentials.username.isEmpty && !credentials.password.isEmpty
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("HDRezka") {
-                    TextField("Address", text: $credentials.domain).keyboardType(.URL)
-                    TextField("Email or username", text: $credentials.username).textContentType(.username)
-                    SecureField("Password", text: $credentials.password).textContentType(.password)
-                }
-                Section("REELBOX") {
-                    SecureField("Access key", text: $credentials.accessKey)
+                    TextField("Адрес", text: $credentials.domain).keyboardType(.URL)
+                    TextField("Email или логин", text: $credentials.username).textContentType(.username)
+                    SecureField("Пароль", text: $credentials.password).textContentType(.password)
                 }
                 Section {
-                    Button("Save and sync") { sync() }.disabled(!complete || busy)
-                    Button("Sign out", role: .destructive) {
+                    Button("Сохранить и обновить") { sync() }.disabled(!complete || busy)
+                    Button("Выйти", role: .destructive) {
                         Keychain.save(nil)
                         credentials = Credentials()
-                        status = "Signed out."
+                        status = "Вы вышли."
                     }
                     if !status.isEmpty { Text(status).font(.footnote).foregroundStyle(.secondary) }
                 }
             }
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
-            .navigationTitle("Account")
+            .navigationTitle("Аккаунт")
         }
     }
 
     private func sync() {
         Keychain.save(credentials)
         busy = true
-        status = "Syncing…"
+        status = "Обновляем…"
         Task {
             do {
                 try await library.sync()
-                status = "Loaded \(library.movies.count) titles."
+                status = "Загружено фильмов: \(library.movies.count)."
             } catch {
                 status = error.localizedDescription
             }

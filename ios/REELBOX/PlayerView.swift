@@ -59,7 +59,7 @@ struct PlayerScreen: View {
             }
             .padding(.top, 60)
             .padding(.trailing, 16)
-            .accessibilityLabel("Close player")
+            .accessibilityLabel("Закрыть плеер")
         }
     }
 }

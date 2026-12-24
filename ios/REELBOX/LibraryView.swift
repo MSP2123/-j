@@ -17,6 +17,7 @@ struct LibraryView: View {
         NavigationStack {
             ScrollView {
                 if let error { Text(error).font(.footnote).foregroundStyle(.red).padding(.horizontal) }
+                if busy { ProgressView().padding(.top, 8) }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 110, maximum: 180), spacing: 12)], spacing: 16) {
                     ForEach(shown) { movie in
                         NavigationLink(value: movie) { PosterCard(movie: movie) }.buttonStyle(.plain)
@@ -24,35 +25,46 @@ struct LibraryView: View {
                 }
                 .padding()
                 if shown.isEmpty && !busy {
-                    Text("Sign in on the Account tab, then pull down to sync.")
+                    Text(query.isEmpty ? "Войдите на вкладке «Аккаунт», затем потяните вниз для обновления." : "Ничего не найдено.")
                         .foregroundStyle(.secondary).padding()
                 }
             }
-            .overlay { if busy { ProgressView().controlSize(.large) } }
             .navigationTitle("REELBOX")
             .navigationDestination(for: Movie.self) { DetailView(movie: $0) }
-            .searchable(text: $query, prompt: "Search HDRezka")
-            .onSubmit(of: .search) {
-                run {
-                    let found = try await API.discover(query: query)
-                    Posters.prefetch(found)
-                    results = found
-                }
-            }
-            .onChange(of: query) { results = nil }
-            .refreshable { await perform { try await library.sync() } }
+            .searchable(text: $query, prompt: "Поиск в HDRezka")
+            .onChange(of: query) { results = nil; error = nil }
+            // Search while typing: wait for a short pause, and drop the previous search.
+            .task(id: query) { await search() }
+            .onSubmit(of: .search) { Task { await search(now: true) } }
+            .refreshable { await sync() }
         }
     }
 
-    private func run(_ work: @escaping () async throws -> Void) {
-        Task { await perform(work) }
+    private func search(now: Bool = false) async {
+        let text = query.trimmingCharacters(in: .whitespaces)
+        guard text.count >= 2 else { busy = false; return }
+        do {
+            if !now { try await Task.sleep(for: .milliseconds(800)) }
+            busy = true
+            let found = try await API.discover(query: text)
+            guard text == query.trimmingCharacters(in: .whitespaces) else { return }
+            Posters.prefetch(found)
+            results = found
+            error = nil
+        } catch {
+            if Task.isCancelled { return } // a newer search replaced this one
+            self.error = error.localizedDescription
+        }
+        busy = false
     }
 
-    private func perform(_ work: () async throws -> Void) async {
-        busy = true
-        error = nil
-        do { try await work() } catch { self.error = error.localizedDescription }
-        busy = false
+    private func sync() async {
+        do {
+            try await library.sync()
+            error = nil
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 }
 

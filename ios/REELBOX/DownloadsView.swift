@@ -24,11 +24,11 @@ struct DownloadsView: View {
             }
             .overlay {
                 if downloads.items.isEmpty {
-                    ContentUnavailableView("No downloads", systemImage: "arrow.down.circle",
-                                           description: Text("Films and episodes you download play without internet."))
+                    ContentUnavailableView("Нет загрузок", systemImage: "arrow.down.circle",
+                                           description: Text("Скачанные фильмы и серии можно смотреть без интернета."))
                 }
             }
-            .navigationTitle("Downloads")
+            .navigationTitle("Загрузки")
             .fullScreenCover(item: $playable) { PlayerScreen(playable: $0) }
         }
     }
@@ -39,13 +39,13 @@ struct DownloadsView: View {
             switch item.state {
             case .downloading:
                 ProgressView(value: item.progress)
-                Text("\(Int(item.progress * 100))% · tap to pause").font(.caption).foregroundStyle(.secondary)
+                Text("\(Int(item.progress * 100))% · нажмите для паузы").font(.caption).foregroundStyle(.secondary)
             case .paused:
-                Text("Paused at \(Int(item.progress * 100))% · tap to resume").font(.caption).foregroundStyle(.secondary)
+                Text("Пауза на \(Int(item.progress * 100))% · нажмите, чтобы продолжить").font(.caption).foregroundStyle(.secondary)
             case .done:
                 Text("\(item.quality) · \(size(item))").font(.caption).foregroundStyle(.secondary)
             case .failed:
-                Text(item.error ?? "Failed. Tap to try again.").font(.caption).foregroundStyle(.red)
+                Text(item.error ?? "Ошибка. Нажмите, чтобы повторить.").font(.caption).foregroundStyle(.red)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -70,7 +70,7 @@ struct DownloadsView: View {
 
     /// Links expire, so starting over fetches a fresh one.
     private func restart(_ item: Download) {
-        status = "Getting a new link…"
+        status = "Получаем новую ссылку…"
         Task {
             do {
                 var options = TitleOptions()

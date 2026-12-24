@@ -5,7 +5,6 @@ struct Credentials: Codable {
     var domain = "https://rezka.fi"
     var username = ""
     var password = ""
-    var accessKey = ""
 }
 
 /// The sign-in is kept in the iOS Keychain, encrypted by the system.

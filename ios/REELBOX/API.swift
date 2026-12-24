@@ -3,6 +3,23 @@ import Foundation
 struct APIError: LocalizedError {
     let message: String
     var errorDescription: String? { message }
+
+    /// The Worker and the parser answer in English; show the common ones in Russian.
+    init(message: String) {
+        let known: [(String, String)] = [
+            ("Wrong or missing access key", "Неверный ключ доступа в приложении."),
+            ("Login failed", "Не удалось войти. Проверьте логин и пароль."),
+            ("login failed", "Не удалось войти. Проверьте логин и пароль."),
+            ("Rate limit", "Слишком много запросов. Подождите минуту."),
+            ("GH_TOKEN", "GitHub не запустил задачу. Проверьте GH_TOKEN в Cloudflare."),
+            ("no playable streams", "Нет видео для этого фильма (возможно, заблокирован в регионе)."),
+            ("Go Premium", "Для этого зеркала нужен Premium-аккаунт."),
+            ("needs an account", "Нужно войти в аккаунт HDRezka."),
+            ("found no titles", "Вход выполнен, но фильмы не найдены."),
+            ("reach provider", "Сайт HDRezka недоступен."),
+        ]
+        self.message = known.first { message.contains($0.0) }?.1 ?? message
+    }
 }
 
 struct StreamLink {
@@ -37,15 +54,15 @@ enum API {
         request.httpBody = try JSONEncoder().encode(body)
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let reply = try? JSONDecoder().decode(Reply.self, from: data) else {
-            throw APIError(message: "Unexpected answer (HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0)).")
+            throw APIError(message: "Неожиданный ответ (HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0)).")
         }
-        guard reply.ok else { throw APIError(message: reply.error ?? "Request failed.") }
+        guard reply.ok else { throw APIError(message: reply.error ?? "Ошибка запроса.") }
         return reply
     }
 
     private static func signedIn() throws -> Credentials {
         guard let credentials = Keychain.load() else {
-            throw APIError(message: "Sign in on the Account tab first.")
+            throw APIError(message: "Сначала войдите на вкладке «Аккаунт».")
         }
         return credentials
     }
@@ -53,19 +70,20 @@ enum API {
     /// Your HDRezka front page, or search results when `query` is given.
     static func discover(query: String = "") async throws -> [Movie] {
         let c = try signedIn()
-        var body = ["domain": c.domain, "username": c.username, "password": c.password, "accessKey": c.accessKey]
+        var body = ["domain": c.domain, "username": c.username, "password": c.password, "accessKey": Secrets.accessKey]
         if !query.isEmpty { body["query"] = query }
         return try await post("api/discover", body).items ?? []
     }
 
     /// Asks for a video link. A GitHub job finds it, so this takes a little while.
     static func stream(_ movie: Movie, quality: Quality, options: TitleOptions) async throws -> StreamLink {
-        let key = try signedIn().accessKey
+        _ = try signedIn()
+        let key = Secrets.accessKey
         let started = try await post("api/stream", [
             "accessKey": key, "sourceUrl": movie.sourceUrl, "quality": quality.rawValue,
             "voice": options.voice, "season": options.season, "episode": options.episode,
         ])
-        guard let id = started.id else { throw APIError(message: "The request did not start.") }
+        guard let id = started.id else { throw APIError(message: "Запрос не запустился.") }
         for _ in 0..<45 {
             try await Task.sleep(for: .seconds(4))
             let reply = try await post("api/stream/status", ["id": id, "accessKey": key])
@@ -75,6 +93,6 @@ enum API {
                                      episode: reply.episode ?? "")
             return StreamLink(url: url, quality: reply.quality ?? "", options: found)
         }
-        throw APIError(message: "GitHub did not answer in time. Try again.")
+        throw APIError(message: "GitHub не ответил вовремя. Попробуйте ещё раз.")
     }
 }

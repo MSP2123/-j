@@ -35,9 +35,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 struct RootView: View {
     var body: some View {
         TabView {
-            LibraryView().tabItem { Label("Library", systemImage: "film") }
-            DownloadsView().tabItem { Label("Downloads", systemImage: "arrow.down.circle") }
-            AccountView().tabItem { Label("Account", systemImage: "person.circle") }
+            LibraryView().tabItem { Label("Библиотека", systemImage: "film") }
+            DownloadsView().tabItem { Label("Загрузки", systemImage: "arrow.down.circle") }
+            AccountView().tabItem { Label("Аккаунт", systemImage: "person.circle") }
         }
     }
 }
