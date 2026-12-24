@@ -1,10 +1,14 @@
 {
+  "spec": 2,
   "name": "Valentine",
   "description": "Rose-pink Valentine's Day legacy theme — dark & light.",
   "version": "1.0.0",
   "color": "#FF4D6D",
   "authors": [
-    { "name": "Mark", "id": "YOUR_DISCORD_ID" }
+    {
+      "name": "Mark",
+      "id": "YOUR_DISCORD_ID"
+    }
   ],
   "background": {
     "blur": 0,
@@ -12,80 +16,302 @@
     "alpha": 1
   },
   "theme_color_map": {
-    "KEYBOARD": ["#2B0A18", "#FFF0F4"],
-    "BACKGROUND_PRIMARY": ["#2B0A18", "#FFF0F4"],
-    "BACKGROUND_SECONDARY": ["#3A0F22", "#FFE4EC"],
-    "BACKGROUND_SECONDARY_ALT": ["#330D1D", "#FFDCE6"],
-    "BACKGROUND_TERTIARY": ["#1F0712", "#FFC9D9"],
-    "BACKGROUND_ACCENT": ["#FF4D6D", "#FF4D6D"],
-    "BACKGROUND_FLOATING": ["#3A0F22", "#FFFFFF"],
-    "BACKGROUND_NESTED_FLOATING": ["#2B0A18", "#FFF5F8"],
-    "BACKGROUND_MOBILE_PRIMARY": ["#2B0A18", "#FFF0F4"],
-    "BACKGROUND_MOBILE_SECONDARY": ["#3A0F22", "#FFE4EC"],
-    "BACKGROUND_MODIFIER_ACCENT": ["rgba(255,77,109,0.24)", "rgba(255,77,109,0.16)"],
-    "BACKGROUND_MODIFIER_ACTIVE": ["rgba(255,77,109,0.32)", "rgba(255,77,109,0.24)"],
-    "BACKGROUND_MODIFIER_SELECTED": ["rgba(255,77,109,0.20)", "rgba(255,77,109,0.14)"],
-    "BACKGROUND_MODIFIER_HOVER": ["rgba(255,77,109,0.12)", "rgba(255,77,109,0.08)"],
-    "BACKGROUND_MENTIONED": ["rgba(255,105,135,0.12)", "rgba(255,105,135,0.10)"],
-    "BACKGROUND_MENTIONED_HOVER": ["rgba(255,105,135,0.20)", "rgba(255,105,135,0.16)"],
-    "BACKGROUND_MESSAGE_HOVER": ["rgba(255,255,255,0.03)", "rgba(0,0,0,0.02)"],
-    "CHANNELTEXTAREA_BACKGROUND": ["#3A0F22", "#FFFFFF"],
-    "CHANNELS_DEFAULT": ["#E8A0B4", "#A23854"],
-    "CHANNEL_ICON": ["#E8A0B4", "#A23854"],
-    "HEADER_PRIMARY": ["#FFE3EA", "#4A0D22"],
-    "HEADER_SECONDARY": ["#E8A0B4", "#A23854"],
-    "INTERACTIVE_ACTIVE": ["#FFFFFF", "#4A0D22"],
-    "INTERACTIVE_HOVER": ["#FFD6E0", "#7A1F3D"],
-    "INTERACTIVE_MUTED": ["#8A5565", "#C48094"],
-    "INTERACTIVE_NORMAL": ["#E8A0B4", "#A23854"],
-    "TEXT_NORMAL": ["#FFE3EA", "#3D0B1A"],
-    "TEXT_MUTED": ["#A5768A", "#8A5565"],
-    "TEXT_LINK": ["#FF8FAB", "#D6336C"],
-    "TEXT_LINK_LOW_SATURATION": ["#E8A0B4", "#A23854"],
-    "TEXT_DANGER": ["#FF5C7A", "#E0264F"],
-    "TEXT_POSITIVE": ["#4DFFB8", "#0E8F5B"],
-    "TEXT_WARNING": ["#FFD166", "#B37B00"],
-    "ELEVATION_STROKE": ["rgba(255,255,255,0.08)", "rgba(0,0,0,0.08)"],
-    "ELEVATION_LOW": ["rgba(0,0,0,0.30)", "rgba(0,0,0,0.06)"],
-    "ELEVATION_MEDIUM": ["rgba(0,0,0,0.40)", "rgba(0,0,0,0.10)"],
-    "ELEVATION_HIGH": ["rgba(0,0,0,0.50)", "rgba(0,0,0,0.14)"],
-    "SCROLLBAR_THIN_THUMB": ["rgba(255,77,109,0.40)", "rgba(255,77,109,0.30)"],
-    "SCROLLBAR_THIN_TRACK": ["transparent", "transparent"],
-    "SCROLLBAR_AUTO_THUMB": ["#FF4D6D", "#FF8FAB"],
-    "SCROLLBAR_AUTO_TRACK": ["#2B0A18", "#FFE4EC"],
-    "LOGO_PRIMARY": ["#FF4D6D", "#FF4D6D"],
-    "FOCUS_PRIMARY": ["#FF8FAB", "#D6336C"],
-    "CONTROL_BRAND_FOREGROUND": ["#FF8FAB", "#D6336C"],
-    "CONTROL_BRAND_FOREGROUND_NEW": ["#FF8FAB", "#D6336C"],
-    "GUILD_HEADER_TEXT_SHADOW": ["rgba(0,0,0,0.30)", "rgba(0,0,0,0.10)"],
-    "STATUS_POSITIVE_BACKGROUND": ["#0E8F5B", "#0E8F5B"],
-    "STATUS_POSITIVE_TEXT": ["#FFFFFF", "#FFFFFF"],
-    "STATUS_WARNING_BACKGROUND": ["#B37B00", "#B37B00"],
-    "STATUS_WARNING_TEXT": ["#FFFFFF", "#FFFFFF"],
-    "STATUS_DANGER_BACKGROUND": ["#E0264F", "#E0264F"],
-    "STATUS_DANGER_TEXT": ["#FFFFFF", "#FFFFFF"],
-    "INFO_POSITIVE_BACKGROUND": ["rgba(14,143,91,0.10)", "rgba(14,143,91,0.10)"],
-    "INFO_POSITIVE_FOREGROUND": ["#4DFFB8", "#0E8F5B"],
-    "INFO_POSITIVE_TEXT": ["#FFE3EA", "#3D0B1A"],
-    "INFO_WARNING_BACKGROUND": ["rgba(179,123,0,0.10)", "rgba(179,123,0,0.10)"],
-    "INFO_WARNING_FOREGROUND": ["#FFD166", "#B37B00"],
-    "INFO_WARNING_TEXT": ["#FFE3EA", "#3D0B1A"],
-    "INFO_DANGER_BACKGROUND": ["rgba(224,38,79,0.10)", "rgba(224,38,79,0.10)"],
-    "INFO_DANGER_FOREGROUND": ["#FF5C7A", "#E0264F"],
-    "INFO_DANGER_TEXT": ["#FFE3EA", "#3D0B1A"],
-    "INFO_HELP_BACKGROUND": ["rgba(255,143,171,0.10)", "rgba(255,143,171,0.10)"],
-    "INFO_HELP_FOREGROUND": ["#FF8FAB", "#D6336C"],
-    "INFO_HELP_TEXT": ["#FFE3EA", "#3D0B1A"],
-    "DEPRECATED_CARD_BG": ["#3A0F22", "#FFFFFF"],
-    "DEPRECATED_CARD_EDITABLE_BG": ["#330D1D", "#FFF5F8"],
-    "DEPRECATED_STORE_BG": ["#2B0A18", "#FFF0F4"],
-    "DEPRECATED_QUICKSWITCHER_INPUT_BACKGROUND": ["#3A0F22", "#FFFFFF"],
-    "DEPRECATED_QUICKSWITCHER_INPUT_PLACEHOLDER": ["#A5768A", "#C48094"],
-    "DEPRECATED_TEXT_INPUT_BG": ["#3A0F22", "#FFFFFF"],
-    "DEPRECATED_TEXT_INPUT_BORDER": ["#5A1830", "#FFD6E0"],
-    "DEPRECATED_TEXT_INPUT_BORDER_HOVER": ["#FF4D6D", "#FF8FAB"],
-    "DEPRECATED_TEXT_INPUT_BORDER_DISABLED": ["#3A0F22", "#FFE4EC"],
-    "DEPRECATED_TEXT_INPUT_PREFIX": ["#A5768A", "#C48094"]
+    "KEYBOARD": [
+      "#2B0A18",
+      "#FFF0F4"
+    ],
+    "BACKGROUND_PRIMARY": [
+      "#2B0A18",
+      "#FFF0F4"
+    ],
+    "BACKGROUND_SECONDARY": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "BACKGROUND_SECONDARY_ALT": [
+      "#330D1D",
+      "#FFDCE6"
+    ],
+    "BACKGROUND_TERTIARY": [
+      "#1F0712",
+      "#FFC9D9"
+    ],
+    "BACKGROUND_ACCENT": [
+      "#FF4D6D",
+      "#FF4D6D"
+    ],
+    "BACKGROUND_FLOATING": [
+      "#3A0F22",
+      "#FFFFFF"
+    ],
+    "BACKGROUND_NESTED_FLOATING": [
+      "#2B0A18",
+      "#FFF5F8"
+    ],
+    "BACKGROUND_MOBILE_PRIMARY": [
+      "#2B0A18",
+      "#FFF0F4"
+    ],
+    "BACKGROUND_MOBILE_SECONDARY": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "BACKGROUND_MODIFIER_ACCENT": [
+      "rgba(255,77,109,0.24)",
+      "rgba(255,77,109,0.16)"
+    ],
+    "BACKGROUND_MODIFIER_ACTIVE": [
+      "rgba(255,77,109,0.32)",
+      "rgba(255,77,109,0.24)"
+    ],
+    "BACKGROUND_MODIFIER_SELECTED": [
+      "rgba(255,77,109,0.20)",
+      "rgba(255,77,109,0.14)"
+    ],
+    "BACKGROUND_MODIFIER_HOVER": [
+      "rgba(255,77,109,0.12)",
+      "rgba(255,77,109,0.08)"
+    ],
+    "BACKGROUND_MENTIONED": [
+      "rgba(255,105,135,0.12)",
+      "rgba(255,105,135,0.10)"
+    ],
+    "BACKGROUND_MENTIONED_HOVER": [
+      "rgba(255,105,135,0.20)",
+      "rgba(255,105,135,0.16)"
+    ],
+    "BACKGROUND_MESSAGE_HOVER": [
+      "rgba(255,255,255,0.03)",
+      "rgba(0,0,0,0.02)"
+    ],
+    "CHANNELTEXTAREA_BACKGROUND": [
+      "#3A0F22",
+      "#FFFFFF"
+    ],
+    "CHANNELS_DEFAULT": [
+      "#E8A0B4",
+      "#A23854"
+    ],
+    "CHANNEL_ICON": [
+      "#E8A0B4",
+      "#A23854"
+    ],
+    "HEADER_PRIMARY": [
+      "#FFE3EA",
+      "#4A0D22"
+    ],
+    "HEADER_SECONDARY": [
+      "#E8A0B4",
+      "#A23854"
+    ],
+    "INTERACTIVE_ACTIVE": [
+      "#FFFFFF",
+      "#4A0D22"
+    ],
+    "INTERACTIVE_HOVER": [
+      "#FFD6E0",
+      "#7A1F3D"
+    ],
+    "INTERACTIVE_MUTED": [
+      "#8A5565",
+      "#C48094"
+    ],
+    "INTERACTIVE_NORMAL": [
+      "#E8A0B4",
+      "#A23854"
+    ],
+    "TEXT_NORMAL": [
+      "#FFE3EA",
+      "#3D0B1A"
+    ],
+    "TEXT_MUTED": [
+      "#A5768A",
+      "#8A5565"
+    ],
+    "TEXT_LINK": [
+      "#FF8FAB",
+      "#D6336C"
+    ],
+    "TEXT_LINK_LOW_SATURATION": [
+      "#E8A0B4",
+      "#A23854"
+    ],
+    "TEXT_DANGER": [
+      "#FF5C7A",
+      "#E0264F"
+    ],
+    "TEXT_POSITIVE": [
+      "#4DFFB8",
+      "#0E8F5B"
+    ],
+    "TEXT_WARNING": [
+      "#FFD166",
+      "#B37B00"
+    ],
+    "ELEVATION_STROKE": [
+      "rgba(255,255,255,0.08)",
+      "rgba(0,0,0,0.08)"
+    ],
+    "ELEVATION_LOW": [
+      "rgba(0,0,0,0.30)",
+      "rgba(0,0,0,0.06)"
+    ],
+    "ELEVATION_MEDIUM": [
+      "rgba(0,0,0,0.40)",
+      "rgba(0,0,0,0.10)"
+    ],
+    "ELEVATION_HIGH": [
+      "rgba(0,0,0,0.50)",
+      "rgba(0,0,0,0.14)"
+    ],
+    "SCROLLBAR_THIN_THUMB": [
+      "rgba(255,77,109,0.40)",
+      "rgba(255,77,109,0.30)"
+    ],
+    "SCROLLBAR_THIN_TRACK": [
+      "transparent",
+      "transparent"
+    ],
+    "SCROLLBAR_AUTO_THUMB": [
+      "#FF4D6D",
+      "#FF8FAB"
+    ],
+    "SCROLLBAR_AUTO_TRACK": [
+      "#2B0A18",
+      "#FFE4EC"
+    ],
+    "LOGO_PRIMARY": [
+      "#FF4D6D",
+      "#FF4D6D"
+    ],
+    "FOCUS_PRIMARY": [
+      "#FF8FAB",
+      "#D6336C"
+    ],
+    "CONTROL_BRAND_FOREGROUND": [
+      "#FF8FAB",
+      "#D6336C"
+    ],
+    "CONTROL_BRAND_FOREGROUND_NEW": [
+      "#FF8FAB",
+      "#D6336C"
+    ],
+    "GUILD_HEADER_TEXT_SHADOW": [
+      "rgba(0,0,0,0.30)",
+      "rgba(0,0,0,0.10)"
+    ],
+    "STATUS_POSITIVE_BACKGROUND": [
+      "#0E8F5B",
+      "#0E8F5B"
+    ],
+    "STATUS_POSITIVE_TEXT": [
+      "#FFFFFF",
+      "#FFFFFF"
+    ],
+    "STATUS_WARNING_BACKGROUND": [
+      "#B37B00",
+      "#B37B00"
+    ],
+    "STATUS_WARNING_TEXT": [
+      "#FFFFFF",
+      "#FFFFFF"
+    ],
+    "STATUS_DANGER_BACKGROUND": [
+      "#E0264F",
+      "#E0264F"
+    ],
+    "STATUS_DANGER_TEXT": [
+      "#FFFFFF",
+      "#FFFFFF"
+    ],
+    "INFO_POSITIVE_BACKGROUND": [
+      "rgba(14,143,91,0.10)",
+      "rgba(14,143,91,0.10)"
+    ],
+    "INFO_POSITIVE_FOREGROUND": [
+      "#4DFFB8",
+      "#0E8F5B"
+    ],
+    "INFO_POSITIVE_TEXT": [
+      "#FFE3EA",
+      "#3D0B1A"
+    ],
+    "INFO_WARNING_BACKGROUND": [
+      "rgba(179,123,0,0.10)",
+      "rgba(179,123,0,0.10)"
+    ],
+    "INFO_WARNING_FOREGROUND": [
+      "#FFD166",
+      "#B37B00"
+    ],
+    "INFO_WARNING_TEXT": [
+      "#FFE3EA",
+      "#3D0B1A"
+    ],
+    "INFO_DANGER_BACKGROUND": [
+      "rgba(224,38,79,0.10)",
+      "rgba(224,38,79,0.10)"
+    ],
+    "INFO_DANGER_FOREGROUND": [
+      "#FF5C7A",
+      "#E0264F"
+    ],
+    "INFO_DANGER_TEXT": [
+      "#FFE3EA",
+      "#3D0B1A"
+    ],
+    "INFO_HELP_BACKGROUND": [
+      "rgba(255,143,171,0.10)",
+      "rgba(255,143,171,0.10)"
+    ],
+    "INFO_HELP_FOREGROUND": [
+      "#FF8FAB",
+      "#D6336C"
+    ],
+    "INFO_HELP_TEXT": [
+      "#FFE3EA",
+      "#3D0B1A"
+    ],
+    "DEPRECATED_CARD_BG": [
+      "#3A0F22",
+      "#FFFFFF"
+    ],
+    "DEPRECATED_CARD_EDITABLE_BG": [
+      "#330D1D",
+      "#FFF5F8"
+    ],
+    "DEPRECATED_STORE_BG": [
+      "#2B0A18",
+      "#FFF0F4"
+    ],
+    "DEPRECATED_QUICKSWITCHER_INPUT_BACKGROUND": [
+      "#3A0F22",
+      "#FFFFFF"
+    ],
+    "DEPRECATED_QUICKSWITCHER_INPUT_PLACEHOLDER": [
+      "#A5768A",
+      "#C48094"
+    ],
+    "DEPRECATED_TEXT_INPUT_BG": [
+      "#3A0F22",
+      "#FFFFFF"
+    ],
+    "DEPRECATED_TEXT_INPUT_BORDER": [
+      "#5A1830",
+      "#FFD6E0"
+    ],
+    "DEPRECATED_TEXT_INPUT_BORDER_HOVER": [
+      "#FF4D6D",
+      "#FF8FAB"
+    ],
+    "DEPRECATED_TEXT_INPUT_BORDER_DISABLED": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "DEPRECATED_TEXT_INPUT_PREFIX": [
+      "#A5768A",
+      "#C48094"
+    ]
   },
   "colours": {
     "PRIMARY_DARK": "#2B0A18",
@@ -105,6 +331,322 @@
     "STATUS_RED": "#E0264F"
   },
   "unsafe_colors": {
+    "CHAT_GREY": "#A5768A"
+  },
+  "semanticColors": {
+    "KEYBOARD": [
+      "#2B0A18",
+      "#FFF0F4"
+    ],
+    "BACKGROUND_PRIMARY": [
+      "#2B0A18",
+      "#FFF0F4"
+    ],
+    "BACKGROUND_SECONDARY": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "BACKGROUND_SECONDARY_ALT": [
+      "#330D1D",
+      "#FFDCE6"
+    ],
+    "BACKGROUND_TERTIARY": [
+      "#1F0712",
+      "#FFC9D9"
+    ],
+    "BACKGROUND_ACCENT": [
+      "#FF4D6D",
+      "#FF4D6D"
+    ],
+    "BACKGROUND_FLOATING": [
+      "#3A0F22",
+      "#FFFFFF"
+    ],
+    "BACKGROUND_NESTED_FLOATING": [
+      "#2B0A18",
+      "#FFF5F8"
+    ],
+    "BACKGROUND_MOBILE_PRIMARY": [
+      "#2B0A18",
+      "#FFF0F4"
+    ],
+    "BACKGROUND_MOBILE_SECONDARY": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "BACKGROUND_MODIFIER_ACCENT": [
+      "rgba(255,77,109,0.24)",
+      "rgba(255,77,109,0.16)"
+    ],
+    "BACKGROUND_MODIFIER_ACTIVE": [
+      "rgba(255,77,109,0.32)",
+      "rgba(255,77,109,0.24)"
+    ],
+    "BACKGROUND_MODIFIER_SELECTED": [
+      "rgba(255,77,109,0.20)",
+      "rgba(255,77,109,0.14)"
+    ],
+    "BACKGROUND_MODIFIER_HOVER": [
+      "rgba(255,77,109,0.12)",
+      "rgba(255,77,109,0.08)"
+    ],
+    "BACKGROUND_MENTIONED": [
+      "rgba(255,105,135,0.12)",
+      "rgba(255,105,135,0.10)"
+    ],
+    "BACKGROUND_MENTIONED_HOVER": [
+      "rgba(255,105,135,0.20)",
+      "rgba(255,105,135,0.16)"
+    ],
+    "BACKGROUND_MESSAGE_HOVER": [
+      "rgba(255,255,255,0.03)",
+      "rgba(0,0,0,0.02)"
+    ],
+    "CHANNELTEXTAREA_BACKGROUND": [
+      "#3A0F22",
+      "#FFFFFF"
+    ],
+    "CHANNELS_DEFAULT": [
+      "#E8A0B4",
+      "#A23854"
+    ],
+    "CHANNEL_ICON": [
+      "#E8A0B4",
+      "#A23854"
+    ],
+    "HEADER_PRIMARY": [
+      "#FFE3EA",
+      "#4A0D22"
+    ],
+    "HEADER_SECONDARY": [
+      "#E8A0B4",
+      "#A23854"
+    ],
+    "INTERACTIVE_ACTIVE": [
+      "#FFFFFF",
+      "#4A0D22"
+    ],
+    "INTERACTIVE_HOVER": [
+      "#FFD6E0",
+      "#7A1F3D"
+    ],
+    "INTERACTIVE_MUTED": [
+      "#8A5565",
+      "#C48094"
+    ],
+    "INTERACTIVE_NORMAL": [
+      "#E8A0B4",
+      "#A23854"
+    ],
+    "TEXT_NORMAL": [
+      "#FFE3EA",
+      "#3D0B1A"
+    ],
+    "TEXT_MUTED": [
+      "#A5768A",
+      "#8A5565"
+    ],
+    "TEXT_LINK": [
+      "#FF8FAB",
+      "#D6336C"
+    ],
+    "TEXT_LINK_LOW_SATURATION": [
+      "#E8A0B4",
+      "#A23854"
+    ],
+    "TEXT_DANGER": [
+      "#FF5C7A",
+      "#E0264F"
+    ],
+    "TEXT_POSITIVE": [
+      "#4DFFB8",
+      "#0E8F5B"
+    ],
+    "TEXT_WARNING": [
+      "#FFD166",
+      "#B37B00"
+    ],
+    "ELEVATION_STROKE": [
+      "rgba(255,255,255,0.08)",
+      "rgba(0,0,0,0.08)"
+    ],
+    "ELEVATION_LOW": [
+      "rgba(0,0,0,0.30)",
+      "rgba(0,0,0,0.06)"
+    ],
+    "ELEVATION_MEDIUM": [
+      "rgba(0,0,0,0.40)",
+      "rgba(0,0,0,0.10)"
+    ],
+    "ELEVATION_HIGH": [
+      "rgba(0,0,0,0.50)",
+      "rgba(0,0,0,0.14)"
+    ],
+    "SCROLLBAR_THIN_THUMB": [
+      "rgba(255,77,109,0.40)",
+      "rgba(255,77,109,0.30)"
+    ],
+    "SCROLLBAR_THIN_TRACK": [
+      "transparent",
+      "transparent"
+    ],
+    "SCROLLBAR_AUTO_THUMB": [
+      "#FF4D6D",
+      "#FF8FAB"
+    ],
+    "SCROLLBAR_AUTO_TRACK": [
+      "#2B0A18",
+      "#FFE4EC"
+    ],
+    "LOGO_PRIMARY": [
+      "#FF4D6D",
+      "#FF4D6D"
+    ],
+    "FOCUS_PRIMARY": [
+      "#FF8FAB",
+      "#D6336C"
+    ],
+    "CONTROL_BRAND_FOREGROUND": [
+      "#FF8FAB",
+      "#D6336C"
+    ],
+    "CONTROL_BRAND_FOREGROUND_NEW": [
+      "#FF8FAB",
+      "#D6336C"
+    ],
+    "GUILD_HEADER_TEXT_SHADOW": [
+      "rgba(0,0,0,0.30)",
+      "rgba(0,0,0,0.10)"
+    ],
+    "STATUS_POSITIVE_BACKGROUND": [
+      "#0E8F5B",
+      "#0E8F5B"
+    ],
+    "STATUS_POSITIVE_TEXT": [
+      "#FFFFFF",
+      "#FFFFFF"
+    ],
+    "STATUS_WARNING_BACKGROUND": [
+      "#B37B00",
+      "#B37B00"
+    ],
+    "STATUS_WARNING_TEXT": [
+      "#FFFFFF",
+      "#FFFFFF"
+    ],
+    "STATUS_DANGER_BACKGROUND": [
+      "#E0264F",
+      "#E0264F"
+    ],
+    "STATUS_DANGER_TEXT": [
+      "#FFFFFF",
+      "#FFFFFF"
+    ],
+    "INFO_POSITIVE_BACKGROUND": [
+      "rgba(14,143,91,0.10)",
+      "rgba(14,143,91,0.10)"
+    ],
+    "INFO_POSITIVE_FOREGROUND": [
+      "#4DFFB8",
+      "#0E8F5B"
+    ],
+    "INFO_POSITIVE_TEXT": [
+      "#FFE3EA",
+      "#3D0B1A"
+    ],
+    "INFO_WARNING_BACKGROUND": [
+      "rgba(179,123,0,0.10)",
+      "rgba(179,123,0,0.10)"
+    ],
+    "INFO_WARNING_FOREGROUND": [
+      "#FFD166",
+      "#B37B00"
+    ],
+    "INFO_WARNING_TEXT": [
+      "#FFE3EA",
+      "#3D0B1A"
+    ],
+    "INFO_DANGER_BACKGROUND": [
+      "rgba(224,38,79,0.10)",
+      "rgba(224,38,79,0.10)"
+    ],
+    "INFO_DANGER_FOREGROUND": [
+      "#FF5C7A",
+      "#E0264F"
+    ],
+    "INFO_DANGER_TEXT": [
+      "#FFE3EA",
+      "#3D0B1A"
+    ],
+    "INFO_HELP_BACKGROUND": [
+      "rgba(255,143,171,0.10)",
+      "rgba(255,143,171,0.10)"
+    ],
+    "INFO_HELP_FOREGROUND": [
+      "#FF8FAB",
+      "#D6336C"
+    ],
+    "INFO_HELP_TEXT": [
+      "#FFE3EA",
+      "#3D0B1A"
+    ],
+    "DEPRECATED_CARD_BG": [
+      "#3A0F22",
+      "#FFFFFF"
+    ],
+    "DEPRECATED_CARD_EDITABLE_BG": [
+      "#330D1D",
+      "#FFF5F8"
+    ],
+    "DEPRECATED_STORE_BG": [
+      "#2B0A18",
+      "#FFF0F4"
+    ],
+    "DEPRECATED_QUICKSWITCHER_INPUT_BACKGROUND": [
+      "#3A0F22",
+      "#FFFFFF"
+    ],
+    "DEPRECATED_QUICKSWITCHER_INPUT_PLACEHOLDER": [
+      "#A5768A",
+      "#C48094"
+    ],
+    "DEPRECATED_TEXT_INPUT_BG": [
+      "#3A0F22",
+      "#FFFFFF"
+    ],
+    "DEPRECATED_TEXT_INPUT_BORDER": [
+      "#5A1830",
+      "#FFD6E0"
+    ],
+    "DEPRECATED_TEXT_INPUT_BORDER_HOVER": [
+      "#FF4D6D",
+      "#FF8FAB"
+    ],
+    "DEPRECATED_TEXT_INPUT_BORDER_DISABLED": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "DEPRECATED_TEXT_INPUT_PREFIX": [
+      "#A5768A",
+      "#C48094"
+    ]
+  },
+  "rawColors": {
+    "PRIMARY_DARK": "#2B0A18",
+    "PRIMARY_DARK_100": "#3A0F22",
+    "PRIMARY_DARK_300": "#4A1329",
+    "PRIMARY_DARK_360": "#521530",
+    "PRIMARY_DARK_400": "#5A1830",
+    "PRIMARY_DARK_500": "#6B1C39",
+    "PRIMARY_DARK_600": "#7A1F3D",
+    "PRIMARY_DARK_630": "#821F3F",
+    "PRIMARY_DARK_700": "#8F2444",
+    "PRIMARY_DARK_800": "#A23854",
+    "BRAND_NEW": "#FF4D6D",
+    "BRAND_NEW_360": "#FF6683",
+    "WHITE": "#FFFFFF",
+    "STATUS_GREEN_600": "#0E8F5B",
+    "STATUS_RED": "#E0264F",
     "CHAT_GREY": "#A5768A"
   }
 }
