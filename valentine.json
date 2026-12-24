@@ -629,6 +629,130 @@
     "DEPRECATED_TEXT_INPUT_PREFIX": [
       "#A5768A",
       "#C48094"
+    ],
+    "BACKGROUND_BASE_LOWEST": [
+      "#1F0712",
+      "#FFC9D9"
+    ],
+    "BG_BASE_TERTIARY": [
+      "#1F0712",
+      "#FFC9D9"
+    ],
+    "BACKGROUND_BASE_LOWER": [
+      "#2B0A18",
+      "#FFF0F4"
+    ],
+    "BG_BASE_SECONDARY": [
+      "#2B0A18",
+      "#FFF0F4"
+    ],
+    "BACKGROUND_BASE_LOW": [
+      "#2B0A18",
+      "#FFF0F4"
+    ],
+    "BG_BASE_PRIMARY": [
+      "#2B0A18",
+      "#FFF0F4"
+    ],
+    "CHAT_BACKGROUND": [
+      "#2B0A18",
+      "#FFF0F4"
+    ],
+    "CHAT_BACKGROUND_DEFAULT": [
+      "#2B0A18",
+      "#FFF0F4"
+    ],
+    "MOBILE_BACKGROUND_PRIMARY": [
+      "#2B0A18",
+      "#FFF0F4"
+    ],
+    "BACKGROUND_SURFACE_HIGH": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "BACKGROUND_SURFACE_HIGHER": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "BACKGROUND_SURFACE_HIGHEST": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "BG_SURFACE_OVERLAY": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "BG_SURFACE_RAISED": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "CARD_BACKGROUND_DEFAULT": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "CARD_PRIMARY_BG": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "CARD_SECONDARY_BG": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "MODAL_BACKGROUND": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "INPUT_BACKGROUND": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "INPUT_BACKGROUND_DEFAULT": [
+      "#3A0F22",
+      "#FFE4EC"
+    ],
+    "BACKGROUND_MOD_SUBTLE": [
+      "rgba(255,77,109,0.12)",
+      "rgba(255,77,109,0.08)"
+    ],
+    "BG_MOD_SUBTLE": [
+      "rgba(255,77,109,0.12)",
+      "rgba(255,77,109,0.08)"
+    ],
+    "BACKGROUND_MOD_NORMAL": [
+      "rgba(255,77,109,0.20)",
+      "rgba(255,77,109,0.14)"
+    ],
+    "BG_MOD_STRONG": [
+      "rgba(255,77,109,0.20)",
+      "rgba(255,77,109,0.14)"
+    ],
+    "BACKGROUND_MOD_STRONG": [
+      "rgba(255,77,109,0.20)",
+      "rgba(255,77,109,0.14)"
+    ],
+    "TEXT_DEFAULT": [
+      "#FFE3EA",
+      "#3D0B1A"
+    ],
+    "TEXT_PRIMARY": [
+      "#FFE3EA",
+      "#3D0B1A"
+    ],
+    "CHANNEL_DEFAULT": [
+      "#E8A0B4",
+      "#A23854"
+    ],
+    "INTERACTIVE_TEXT_DEFAULT": [
+      "#E8A0B4",
+      "#A23854"
+    ],
+    "INTERACTIVE_ICON_DEFAULT": [
+      "#E8A0B4",
+      "#A23854"
+    ],
+    "ICON_DEFAULT": [
+      "#E8A0B4",
+      "#A23854"
     ]
   },
   "rawColors": {
